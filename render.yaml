@@ -1,0 +1,31 @@
+# Render blueprint: one web service that also runs the job worker.
+# Secrets (sync: false) are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: taraposh-backend
+    runtime: node
+    plan: starter # the free plan sleeps, which delays reminders and alerts
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: RUN_WORKER_IN_WEB
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      - key: MONGODB_URI
+        sync: false
+      - key: PUBLIC_SITE_URL
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: LINK_SIGNING_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true

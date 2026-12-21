@@ -1,0 +1,26 @@
+{
+  "$comment": "Taraposh brand tokens. The SAME file lives in the frontend at src/styles/brand-tokens.json and is used by the store, admin, emails and packing slip. Change both together.",
+  "color": {
+    "raat": "#14213A",
+    "chaandi": "#EEF1F6",
+    "white": "#FFFFFF",
+    "rani": "#B4235A",
+    "raniPressed": "#931A49",
+    "sona": "#C8963E",
+    "ink": "#14213A",
+    "inkMuted": "#4A5670",
+    "line": "#D6DCE6",
+    "success": "#1F7A4D",
+    "successBg": "#E6F3EC",
+    "warning": "#9A5B00",
+    "warningBg": "#FBF0DC",
+    "error": "#B3261E",
+    "errorBg": "#FBE9E7"
+  },
+  "font": {
+    "display": "Marcellus",
+    "body": "Figtree",
+    "urdu": "Noto Nastaliq Urdu"
+  },
+  "radius": { "sm": "6px", "md": "10px", "lg": "16px" }
+}
