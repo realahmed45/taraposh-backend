@@ -1,3 +1,5 @@
+import { formatRs } from "../lib/money.js";
+import { AdminNotice } from "../models/system.js";
 import mongoose, { type ClientSession } from "mongoose";
 import { withTransaction } from "../db/connect.js";
 import { Customer, Order, OrderEvent, Variant } from "../models/index.js";
@@ -275,6 +277,21 @@ async function placeOrderTx(input: PlaceOrderInput, phone: string, actor: Actor,
   );
 
   const oid = String(orderId);
+  // Backup notification: saved with the order itself, so admin shows the new order
+  // even if the worker, email and Telegram are all down.
+  await AdminNotice.create(
+    [
+      {
+        key: `order_placed:${oid}`,
+        kind: "new_order",
+        title: `New order: ${order.number}`,
+        body: `${order.customer.name} · ${order.customer.city} · ${formatRs(order.total)} · ${input.paymentMethod === "cod" ? "Cash on delivery" : "Advance payment"}`,
+        orderId,
+        link: `/admin/orders/${oid}`,
+      },
+    ],
+    { session },
+  );
   // Outbox: messages are queued in the same transaction as the order.
   await enqueue("notify", { event: "order_placed", orderId: oid }, { session, uniqueKey: `notify:order_placed:${oid}` });
   if (preConfirmed) {

@@ -14,6 +14,8 @@ const rs = await MongoMemoryReplSet.create({
   instanceOpts: [{ port: 27017, dbPath }],
 });
 console.log(`Local MongoDB ready: ${rs.getUri("taraposh")}\nData folder: ${dbPath}\nPress Ctrl+C to stop.`);
+// Keep this process alive: the database child alone does not hold it open.
+setInterval(() => {}, 1 << 30);
 const stop = async () => {
   await rs.stop({ doCleanup: false });
   process.exit(0);

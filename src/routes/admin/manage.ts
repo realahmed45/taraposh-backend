@@ -449,3 +449,31 @@ adminManageRouter.put("/team/:id", requireAdmin({ role: "owner" }), h(async (req
 }));
 
 void actorOf;
+
+/* ----------------------------- Notices (backup alerts inside admin) ----------------------------- */
+
+adminManageRouter.get(
+  "/notices",
+  h(async (req, res) => {
+    const { AdminNotice } = await import("../../models/system.js");
+    const since = typeof req.query.since === "string" && !Number.isNaN(Date.parse(req.query.since)) ? new Date(req.query.since) : null;
+    const [unread, items] = await Promise.all([
+      AdminNotice.countDocuments({ readAt: null }),
+      AdminNotice.find(since ? { createdAt: { $gt: since } } : {}).sort({ createdAt: -1 }).limit(50).lean(),
+    ]);
+    res.json({
+      unread,
+      items: items.map((n: any) => ({ id: String(n._id), kind: n.kind, title: n.title, body: n.body, link: n.link, orderId: n.orderId ? String(n.orderId) : null, read: !!n.readAt, createdAt: n.createdAt })),
+    });
+  }),
+);
+
+adminManageRouter.post(
+  "/notices/read",
+  h(async (req, res) => {
+    const { AdminNotice } = await import("../../models/system.js");
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((x: unknown) => typeof x === "string" && /^[a-f0-9]{24}$/.test(x)).slice(0, 200) : null;
+    await AdminNotice.updateMany({ readAt: null, ...(ids ? { _id: { $in: ids } } : {}) }, { $set: { readAt: new Date() } });
+    res.json({ ok: true, unread: await AdminNotice.countDocuments({ readAt: null }) });
+  }),
+);

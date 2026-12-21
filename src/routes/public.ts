@@ -372,7 +372,6 @@ const checkoutSchema = z.object({
       landingPage: z.string().max(500).optional(),
     })
     .optional(),
-  turnstileToken: z.string().max(2048).optional(),
 });
 
 publicRouter.post(

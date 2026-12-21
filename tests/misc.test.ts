@@ -370,3 +370,46 @@ describe("stock screen", () => {
     expect(hist.body.movements.find((m: any) => m.reason === "received_from_vendor")).toMatchObject({ vendor: "Anarkali Traders", unitCost: 350 });
   });
 });
+
+describe("backup order notification inside admin", () => {
+  it("a new order always leaves a notice in admin, even when alerts are off and nothing has been sent", async () => {
+    const { AdminNotice } = await import("../src/models/system.js");
+    await seedAlerts();
+    await Settings.updateOne({ key: "main" }, { $set: { "alerts.enabled.new_order": false } });
+    invalidateSettings();
+    const city = await seedCity();
+    const { variantId } = await seedProduct();
+    const o = await place(variantId, String(city._id));
+
+    // Saved with the order itself: it exists before the worker has run a single job.
+    const before = await AdminNotice.find({ orderId: o._id }).lean();
+    expect(before).toHaveLength(1);
+    expect(before[0].kind).toBe("new_order");
+    expect(before[0].title).toContain(o.number);
+    expect(before[0].link).toBe(`/admin/orders/${o._id}`);
+
+    // Running the jobs does not create a second notice for the same order.
+    await drain();
+    expect(await AdminNotice.countDocuments({ orderId: o._id, kind: "new_order" })).toBe(1);
+    expect(await Message.countDocuments({ orderId: o._id, audience: "owner" })).toBe(0);
+  });
+
+  it("admin can list notices and mark them read; visitors cannot", async () => {
+    const city = await seedCity();
+    const { variantId } = await seedProduct();
+    const o = await place(variantId, String(city._id));
+    expect((await request(app).get("/api/admin/notices")).status).toBe(401);
+
+    const admin = await adminAgent();
+    const list = await admin.get("/api/admin/notices");
+    expect(list.status).toBe(200);
+    expect(list.body.unread).toBeGreaterThanOrEqual(1);
+    const mine = list.body.items.find((n: any) => n.orderId === String(o._id));
+    expect(mine).toMatchObject({ kind: "new_order", read: false });
+
+    const read = await admin.post("/api/admin/notices/read", { ids: [mine.id] });
+    expect(read.status).toBe(200);
+    const after = await admin.get("/api/admin/notices");
+    expect(after.body.items.find((n: any) => n.id === mine.id).read).toBe(true);
+  });
+});

@@ -107,3 +107,24 @@ const auditSchema = new Schema(
 );
 auditSchema.index({ createdAt: -1 });
 export const AuditLog: mongoose.Model<any> = mongoose.model("AuditLog", auditSchema);
+
+/**
+ * In-admin notices: the backup channel for owner alerts. A notice is saved in the
+ * database itself (for a new order, in the same transaction as the order), so the
+ * admin always shows it even if email and Telegram both fail or are switched off.
+ */
+const adminNoticeSchema = new Schema(
+  {
+    key: { type: String, required: true, unique: true },
+    kind: { type: String, required: true },
+    title: { type: String, required: true },
+    body: { type: String, default: "" },
+    orderId: { type: Schema.Types.ObjectId, default: null },
+    link: { type: String, default: "" },
+    readAt: { type: Date, default: null },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+adminNoticeSchema.index({ readAt: 1, createdAt: -1 });
+adminNoticeSchema.index({ createdAt: 1 }, { expireAfterSeconds: 90 * 86400 });
+export const AdminNotice: mongoose.Model<any> = mongoose.model("AdminNotice", adminNoticeSchema);
