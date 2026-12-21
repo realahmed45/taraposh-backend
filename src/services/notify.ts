@@ -95,6 +95,25 @@ function eventSuffix(event: string, order: any): string {
 
 /** Owner alerts: email + Telegram to every recipient, if that alert is switched on. */
 export async function queueOwnerAlert(alert: OwnerAlert, key: string, orderId?: string) {
+  // Backup channel first: a notice inside admin is saved whatever happens to email and
+  // Telegram, and even when that alert is switched off for those channels.
+  // (A new order's notice was already saved with the order, under the same key.)
+  await AdminNotice.updateOne(
+    { key },
+    {
+      $setOnInsert: {
+        key,
+        kind: alert.kind,
+        title: alert.heading,
+        body: alert.intro.filter(Boolean).join(" "),
+        orderId: orderId ?? null,
+        link: orderId ? `/admin/orders/${orderId}` : (alert.button?.url ?? "").replace(/^https?:\/\/[^/]+/, ""),
+      },
+    },
+    { upsert: true },
+  ).catch((e: any) => {
+    if (e?.code !== 11000) throw e;
+  });
   if (!(await isAlertEnabled(alert.kind as AlertKind))) return;
   const s = await getSettings();
   const ft = await footer();

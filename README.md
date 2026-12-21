@@ -56,6 +56,7 @@ Rules the code keeps:
 - `transitionOrder()` in `services/orders.ts` is the only code that changes an order's status or payment status. It runs in a transaction, writes a permanent event and queues messages.
 - Stock changes only through `services/stock.ts`, with conditional atomic updates, so the last piece can't be sold twice.
 - Every message has a unique key, so a repeated job or webhook can't send it twice.
+- Every new order writes a notice for admin in the same transaction as the order: the backup when email or Telegram fail.
 - Every admin route checks the session itself; nothing relies only on the frontend.
 
 ## Other documents
