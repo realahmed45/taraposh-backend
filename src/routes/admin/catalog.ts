@@ -37,7 +37,8 @@ const uploadLimit = rateLimit({ name: "admin_upload", windowMs: 60_000, max: 120
 const imageSchema = z.object({
   _id: objectId.optional(),
   key: z.string().max(300),
-  url: z.string().url().max(600),
+  // Demo photographs are files on the storefront itself, so their address starts with /demo/.
+  url: z.string().max(600).refine((v) => /^https?:\/\/\S+$/.test(v) || /^\/demo\/[a-z0-9-]+\.webp$/.test(v), "Not a valid image address"),
   width: z.number().int().optional().nullable(),
   height: z.number().int().optional().nullable(),
   alt: z.string().max(200).default(""),
