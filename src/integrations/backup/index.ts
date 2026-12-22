@@ -50,15 +50,15 @@ function s3Store(): BackupStore {
   return {
     name: `s3 (${Bucket})`,
     async put(name, buf) {
-      await client.send(new PutObjectCommand({ Bucket, Key: `taraposh/${name}`, Body: buf, ContentType: "application/gzip" }));
+      await client.send(new PutObjectCommand({ Bucket, Key: `dassitare/${name}`, Body: buf, ContentType: "application/gzip" }));
     },
     async get(name) {
-      const r = await client.send(new GetObjectCommand({ Bucket, Key: `taraposh/${name}` }));
+      const r = await client.send(new GetObjectCommand({ Bucket, Key: `dassitare/${name}` }));
       return Buffer.from(await r.Body!.transformToByteArray());
     },
     async list() {
-      const r = await client.send(new ListObjectsV2Command({ Bucket, Prefix: "taraposh/" }));
-      return (r.Contents ?? []).map((o) => ({ name: o.Key!.replace("taraposh/", ""), size: o.Size ?? 0, at: o.LastModified ?? null }));
+      const r = await client.send(new ListObjectsV2Command({ Bucket, Prefix: "dassitare/" }));
+      return (r.Contents ?? []).map((o) => ({ name: o.Key!.replace("dassitare/", ""), size: o.Size ?? 0, at: o.LastModified ?? null }));
     },
   };
 }

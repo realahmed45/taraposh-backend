@@ -3,7 +3,7 @@
  * and keep an in-memory record of what was "sent" (the Message collection
  * is the durable outbox; this is only for assertions).
  */
-type Channel = "email" | "whatsapp" | "telegram" | "capi";
+type Channel = "email" | "whatsapp" | "capi";
 
 const failures = new Map<Channel, number>();
 const sent: { channel: Channel; to: string; idempotencyKey?: string; body: string }[] = [];

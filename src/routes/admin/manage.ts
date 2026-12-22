@@ -31,7 +31,6 @@ import { ALERT_KINDS, getSettings, invalidateSettings } from "../../services/set
 import { sendTestEmails } from "../../services/test-emails.js";
 import { getEmailProvider } from "../../integrations/email/index.js";
 import { getWhatsAppProvider } from "../../integrations/whatsapp/index.js";
-import { getTelegramProvider } from "../../integrations/telegram/index.js";
 import { getStorage } from "../../integrations/storage/index.js";
 import { getBackupStore } from "../../integrations/backup/index.js";
 import { getCourier } from "../../integrations/courier/index.js";
@@ -94,7 +93,7 @@ const settingsSchema = z
       dailySummaryHour: z.number().int().min(0).max(23), textOverrides: z.record(z.string(), z.string().max(1000)),
     }).partial(),
     alerts: z.object({
-      emails: z.array(z.string().trim().email()).max(10), telegramChatIds: z.array(z.string().trim().regex(/^-?\d{3,20}$/, "Chat IDs are numbers.")).max(10),
+      emails: z.array(z.string().trim().email()).max(10),
       enabled: z.record(z.enum(ALERT_KINDS), z.boolean()),
     }).partial(),
     exchange: z.object({ windowDays: z.number().int().min(0).max(60) }).partial(),
@@ -121,7 +120,6 @@ adminManageRouter.get(
         email: getEmailProvider().name,
         whatsapp: getWhatsAppProvider().name,
         whatsappConnected: getWhatsAppProvider().connected,
-        telegram: getTelegramProvider().name,
         storage: getStorage().name,
         backup: getBackupStore().name,
         courier: getCourier().name,
@@ -293,7 +291,7 @@ adminManageRouter.get("/customers/export.csv", requireAdmin({ role: "owner" }), 
   const rows = customers.map((c) => [c.name, c.phone, c.email, c.city, c.ordersCount, c.deliveredCount, c.returnedCount, c.totalSpent, c.blocked ? "blocked" : ""].map(cell).join(","));
   await audit(req, "customers_exported");
   res.set("content-type", "text/csv; charset=utf-8");
-  res.set("content-disposition", 'attachment; filename="taraposh-customers.csv"');
+  res.set("content-disposition", 'attachment; filename="dassitare-customers.csv"');
   res.send(`\uFEFF"Name","Phone","Email","City","Orders","Delivered","Returned","Spent","Blocked"\n${rows.join("\n")}`);
 }));
 
@@ -370,7 +368,7 @@ adminManageRouter.get("/system", h(async (_req, res) => {
     lastDailySummary: lastSummary?.value ?? null,
     backups: backups.sort((a, b) => +(b.at ?? 0) - +(a.at ?? 0)).slice(0, 14),
     integrations: {
-      email: getEmailProvider().name, whatsapp: getWhatsAppProvider().name, telegram: getTelegramProvider().name,
+      email: getEmailProvider().name, whatsapp: getWhatsAppProvider().name,
       storage: getStorage().name, backup: getBackupStore().name, metaCapi: env.META_CAPI_PROVIDER,
     },
   });
@@ -405,22 +403,6 @@ adminManageRouter.post("/system/backup", requireAdmin({ role: "owner" }), h(asyn
 adminManageRouter.post("/system/test-emails", h(async (req, res) => {
   const to = z.object({ to: z.string().email().optional() }).parse(req.body ?? {}).to ?? req.admin!.email;
   res.json(await sendTestEmails(to));
-}));
-
-adminManageRouter.post("/system/test-telegram", h(async (_req, res) => {
-  const s = await getSettings();
-  const chats: string[] = s.alerts?.telegramChatIds ?? [];
-  if (!chats.length) throw badRequest("no_chat", "Add a Telegram chat ID in Settings → Alerts first.");
-  const results = [];
-  for (const c of chats) {
-    try {
-      await getTelegramProvider().send(c, "<b>Taraposh test</b>\nTelegram alerts are working.");
-      results.push({ chat: c, ok: true });
-    } catch (e: any) {
-      results.push({ chat: c, ok: false, error: e?.message });
-    }
-  }
-  res.json({ results });
 }));
 
 adminManageRouter.get("/audit", requireAdmin({ role: "owner" }), h(async (_req, res) => res.json({ entries: await AuditLog.find({}).sort({ createdAt: -1 }).limit(200).lean() })));

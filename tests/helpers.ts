@@ -11,17 +11,17 @@ import { getSettings, invalidateSettings } from "../src/services/settings.js";
 import { SYSTEM } from "../src/services/stock.js";
 
 export const app = createApp();
-export const OWNER_EMAIL = "owner@taraposh.test";
+export const OWNER_EMAIL = "owner@dassitare.test";
 export const OWNER_PASSWORD = "a-long-test-password-1";
 
 export async function seedCity(name = "Lahore", deliveryFee = 250) {
   return City.create({ name, deliveryFee });
 }
 
-/** Owner alerts go to one email and one Telegram chat. */
+/** Owner alerts go to one email address. */
 export async function seedAlerts() {
   await getSettings();
-  await Settings.updateOne({ key: "main" }, { $set: { "alerts.emails": [OWNER_EMAIL], "alerts.telegramChatIds": ["12345"] } });
+  await Settings.updateOne({ key: "main" }, { $set: { "alerts.emails": [OWNER_EMAIL] } });
   invalidateSettings();
 }
 

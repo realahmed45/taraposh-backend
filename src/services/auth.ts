@@ -21,7 +21,7 @@ export async function hashPassword(pw: string) {
 export function checkPasswordStrength(pw: string): string | null {
   if (pw.length < 12) return "Use at least 12 characters.";
   if (/^(.)\1+$/.test(pw)) return "That password is too simple.";
-  if (["password1234", "123456789012", "taraposh1234"].includes(pw.toLowerCase())) return "That password is too common.";
+  if (["password1234", "123456789012", "dassitare1234"].includes(pw.toLowerCase())) return "That password is too common.";
   return null;
 }
 

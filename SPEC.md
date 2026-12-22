@@ -1,12 +1,17 @@
-# TARAPOSH: website and full system
+# DAS SITARE: website and full system
 
-You are the lead designer and lead engineer for **Taraposh** (تاراپوش, "dressed in stars"), a new artificial jewellery brand in Pakistan. Build the complete store, admin and automation described here, ready for real customers.
+> **Owner decisions that override this file (22 Dec 2026):**
+> 1. **No Telegram.** Owner alerts are email plus the notices inside admin.
+> 2. **Keep it simple.** No Docker, no VPS. Two repos: this API on Render, the Next.js site on Vercel, MongoDB Atlas. The worker runs inside the API process.
+> 3. The system must be simple but work perfectly. When this file asks for something elaborate, build the simplest version that does the job.
 
-This file replaces any earlier Taraposh spec. Save it in the repo as `SPEC.md` and re-read the relevant section before each phase.
+You are the lead designer and lead engineer for **Das Sitare** (written **دس Sitare**: "ten stars"), a new women's brand in Pakistan. It launches with **luxury custom press-on nails** and will later add other products for women, starting with jewellery. Build the complete store, admin and automation described here, ready for real customers.
 
-**Deadline:** working on staging by 27 December 2026, tested by 30 December, public launch 7 or 8 January 2027.
+This file replaces every earlier spec, including anything named Taraposh. Save it in the repo as `SPEC.md` and re-read the relevant section before each phase.
 
-**The goal in one line:** a customer orders, everything happens by itself, and the owner only packs the parcel and hands it over.
+**Deadline:** working on staging by 28 December 2026, tested by 31 December, public launch 7 or 8 January 2027.
+
+**The goal in one line:** a customer orders ready-made or custom nails, everything happens by itself, and the owner only makes or packs the set and hands it over.
 
 ---
 
@@ -21,11 +26,13 @@ This file replaces any earlier Taraposh spec. Save it in the repo as `SPEC.md` a
 
 ## 1. The business
 
-- Women's artificial jewellery now, men's accessories later. Adding "Men" must need no code.
-- Pakistan only. Prices in whole rupees, shown as `Rs 1,450`. Timezone Asia/Karachi, dates stored in UTC.
-- Most visitors come from Instagram and Facebook ads, on mid-range Android phones, and pay Cash on Delivery (COD).
+- **Launch product:** hand-designed press-on nail sets. 10 ready-made designs at launch, more added every month, plus **custom orders** made to the customer's idea.
+- **Later:** jewellery, then other products for women. Categories, attributes, menus and the home page must take a new product type with no code change. Nothing in the code, URLs or data model may assume every product is nails.
+- Pakistan only. Prices in whole rupees, shown as `Rs 2,450`. Timezone Asia/Karachi, dates stored in UTC.
+- Most visitors come from Instagram, TikTok and Facebook ads, on mid-range Android phones. Ready-made sets can be COD; custom sets need advance payment.
 - One person runs everything, mostly from a phone.
 - Refused COD parcels are the biggest money risk. Every COD order is confirmed by the customer before it is packed.
+- **Designs must be original.** Collections may be named after moods and ideas ("Midnight Vigilante", "Ruby Storm"), never after real characters, films, comics, games or brands. No character names, logos or official artwork anywhere on the site, in product data, feeds, alt text or emails. Custom requests that ask for a protected logo or character are reviewed by the owner before being accepted. Add this rule to the custom-order terms.
 
 ## 2. Stack
 
@@ -44,101 +51,126 @@ Thin routes; business logic in `/services`; each outside provider in `/integrati
 
 ## 3. Design: the most important section after correctness
 
-The site must be memorable and feel expensive, while staying fast and easy to buy from. It must not resemble a purchased theme. Avoid the three usual looks: black with gold, cream with a thin serif, and crowded stores full of red sale badges.
+The site must stop people mid-scroll and feel like a fashion house, while staying fast and easy to buy from. It must not resemble a purchased theme. Avoid the usual looks: black with gold, cream with a thin serif, pastel pink "nail salon" templates, glitter everywhere and crowded stores full of red sale badges.
 
 ### The idea
+Das Sitare means "ten stars": ten nails, ten stars. Each nail is a tiny night sky, and a woman wearing a set carries ten stars on her hands. When the brand grows into jewellery and more, the line becomes "the stars you wear". Use this one idea everywhere, quietly, so the brand feels like one thought. The number ten is a quiet signature: ten points of light, ten steps, ten designs per drop.
 
-Jewellery as a night sky. Each piece is a star. An outfit is a constellation. Use this one idea everywhere, quietly, so the whole brand feels like one thought.
+### The home banner: the first thing anyone sees
+It must be impossible to look away from, and it must work at 360px on a mid-range phone.
 
-### Where the idea appears
+**What happens, in order (about 2.5 seconds, once):**
+1. The screen opens on deep night (Raat). A few points of light appear.
+2. A woman rises into the frame from below, in profile, softly lit from one side. She wears Das Sitare nails and a few pieces of jewellery.
+3. Her hands come up towards her face, and the nails light up **one by one, ten in all**, like stars switching on. A tiny counter in Urdu numerals (۱ to ۱۰) ticks with them, then fades.
+4. As the tenth nail lights, the wordmark **دس Sitare** forms beside her: the ten lights fly from her nails and become the stars in the logo. Then the line "Ten stars. Yours to wear." and two buttons: **Shop the sets** and **Design your own**.
 
-| Place                            | How                                                                                                                                                                                                                     |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Home hero**                    | One full-height model photograph. Small points of light sit on each piece she wears, joined by a fine line that draws itself once. Tapping a point opens that piece with its price; "Add the whole look" adds them all. |
-| **Product page**                 | "Complete the look" as a small constellation linking matching pieces                                                                                                                                                    |
-| **Order tracking**               | The order's stages are stars on a line. Each lights up as the parcel moves.                                                                                                                                             |
-| **Emails**                       | The same star line shows progress in the header                                                                                                                                                                         |
-| **Bag**                          | Pieces that belong to one look are joined by the line                                                                                                                                                                   |
-| **Empty, loading and 404 pages** | An unfinished constellation with one clear next step                                                                                                                                                                    |
-| **Packing slip**                 | One fine constellation and the Urdu wordmark                                                                                                                                                                            |
+**Then it stays alive, quietly:**
+- On desktop, the picture shifts a few pixels with the pointer (three depth layers: sky, woman, hand). On phones, a very slow drift instead. Never with motion sensors.
+- Small dots of light sit on each nail. Tapping one shows that set's name and price, with "Add to bag". Admin chooses which set appears and places the dots.
+- Every few seconds, or when a visitor taps the arrows, her nails change to the next featured set with a soft light sweep across them. At most four sets.
 
-The hero is the only loud moment. Everywhere else the idea is a whisper. Never scatter random stars, sparkles or glitter as decoration.
+**How to build it so it is fast:**
+- Layers are separate cut-out images (sky, woman, hand, and one hand image per featured set) in AVIF/WebP with a JPEG fallback, sized for 360, 768 and 1440 widths. Animate only `transform` and `opacity`, with CSS or a small library such as Motion. No video, no WebGL.
+- The first frame (night sky with the woman already in place) must be the LCP image and paint within 2.5s on 4G. The animation plays on top; nothing waits for it.
+- With `prefers-reduced-motion`, or if the images are slow, show the finished final frame immediately.
+- Until I supply photography, build it with clearly labelled placeholder silhouettes so the motion can be judged. **Never** use stock photos of real people, celebrities or other brands' images. `SETUP.md` must explain exactly which photos to shoot (or generate) for each layer: framing, light direction, background, size and file names.
+
+### Where the idea appears elsewhere
+| Place | How |
+|---|---|
+| **Product page** | A large close-up of the hand; tapping a nail zooms into its detail. "Complete the look" links matching sets and, later, jewellery. |
+| **Design your own** | Each step lights one more nail on a drawn hand |
+| **Order tracking** | The order's stages are stars on a line that light up as the parcel moves |
+| **Emails and packing slip** | The same fine star line and the دس Sitare wordmark |
+| **Empty, loading and 404 pages** | An unlit hand with one clear next step |
+
+The banner is the only loud moment. Elsewhere the idea is a whisper. Never scatter random sparkles or glitter as decoration.
 
 ### Colour
+| Name | Hex | Use |
+|---|---|---|
+| Raat (night) | `#14213A` | banner, text, footer, night sections |
+| Chaandi (silver) | `#EEF1F6` | page background |
+| White | `#FFFFFF` | product surfaces |
+| Rani (pink) | `#B4235A` | primary buttons and active states only |
+| Sona (gold) | `#C8963E` | points of light and tiny marks, never body text |
 
-| Name             | Hex       | Use                                             |
-| ---------------- | --------- | ----------------------------------------------- |
-| Raat (night)     | `#14213A` | text, footer, night sections                    |
-| Chaandi (silver) | `#EEF1F6` | page background                                 |
-| White            | `#FFFFFF` | product surfaces                                |
-| Rani (pink)      | `#B4235A` | primary buttons and active states only          |
-| Sona (gold)      | `#C8963E` | points of light and tiny marks, never body text |
-
-Put these in one token file used by the store, admin, emails and packing slip. No other colours except clear success, warning and error tones that match.
+Put these in one token file used by the store, admin, emails and packing slip. Product photos supply all other colour.
 
 ### Type
-
 - Marcellus for display, large and confident, never bold
-- Figtree for body, buttons and admin, with tabular figures for prices and tables
-- Noto Nastaliq Urdu for the wordmark تاراپوش and Urdu phrases, right-to-left with generous line height
+- Figtree for body, buttons and admin, with tabular figures for prices
+- Noto Nastaliq Urdu for دس in the wordmark, Urdu numerals and Urdu phrases, right-to-left with generous line height
 - Self-host all fonts and preload only what the first screen needs
 
-### Logo
+### Logo: the most important single asset
+The brand name is always written **دس Sitare**: "Das" in Urdu, "Sitare" in English letters. The logo must make that mix look intentional, striking and premium, never like two fonts placed side by side.
 
-Draw an original SVG wordmark "Taraposh" with a small star mark that works alone at 16px. Supply light, dark and Urdu versions, a favicon, app icons, an Instagram profile picture and a share image.
+- **دس** in hand-refined Nastaliq, larger and slightly heavier, as the emotional heart of the mark. Redraw it as clean vector paths; do not just type it in a font.
+- **Sitare** in a refined high-contrast display style (start from Marcellus or an open-licensed alternative, then customise letters such as the S and the dot of the i).
+- **The tie:** one element joins the two scripts. Explore at least these three and show them to me side by side before choosing:
+  1. The dot (nuqta) under the ب-like stroke of دس and the tittle of the i in Sitare become the same small four-point star.
+  2. The tail of دس sweeps under and becomes the baseline of Sitare.
+  3. Ten tiny stars arc over the word, the tenth sitting on the i.
+- Baselines and sizes balanced optically so Urdu and Latin feel like one word, at 16px and at billboard size.
+- Deliver: horizontal lockup, stacked lockup, the دس monogram alone (favicon, app icon, Instagram picture, packaging sticker), light, dark, gold-foil and single-colour versions, and a share image, all as SVG plus PNG.
+- Include an animated version of the logo (the ten lights forming the stars) for the banner and the loading state.
+- Alt text and page titles use "Das Sitare". The domain is dassitare.com.
 
 ### Layout and motion
-
 - Design at 360px first, then 768 and 1440. At desktop size compose the page properly; do not stretch the phone layout.
-- Photography leads. Product images are 4:5. Listing pages may break the grid with one large editorial image, but filters and prices stay predictable.
-- Motion: the line drawing itself, soft image transitions, the bag drawer, and a point of light travelling from the product to the bag on "Add to bag". Nothing else moves by itself. Everything respects `prefers-reduced-motion`.
+- Photography leads. Product images are 4:5, close-up hands on a consistent background. Listing pages may break the grid with one large editorial image.
+- Motion outside the banner: soft image transitions, the bag drawer, and a point of light travelling to the bag on "Add to bag". Everything respects `prefers-reduced-motion`.
 - Tap targets at least 44px, AA contrast, visible focus, full keyboard use.
 - Every component needs designed hover, pressed, focus, loading, empty, error, sold-out and long-text states.
-- Until I supply photos, use neutral labelled placeholders. Never use other brands' products or photos of real people.
 
 ### Voice
-
-Short, warm, plain English with an occasional Urdu word. Buttons say what happens: "Add to bag", "Place order", "Confirm my order". Errors say how to fix the problem.
+Short, confident, a little playful, with an occasional Urdu word. Buttons say what happens: "Add to bag", "Design your own", "Confirm my order". Errors say how to fix the problem.
 
 ### Design review: required
-
-After building the home, listing, product, bag, checkout, tracking and admin order pages, screenshot each at 360, 768 and 1440px. Critique them honestly against this section, as a strict creative director would, and fix the weakest three things on each. Repeat once. Show me the final screenshots.
+After building the banner and home, listing, product, Design your own, bag, checkout, tracking and admin order pages, screenshot each at 360, 768 and 1440px, and record the banner animation. Critique them honestly, as a strict creative director would, and fix the weakest three things on each. Repeat once. Show me the final screenshots and recording.
 
 ---
 
 ## 4. Store
 
-**Home:** constellation hero, shop by category, new arrivals, shop by occasion (everyday, Eid, mehndi, barat, office), a price-led collection, brand story, delivery and exchange promises, real reviews when they exist. I choose and reorder these sections in admin.
+**Home:** the banner, featured sets, shop by vibe (bold, soft, bridal, everyday, party), new drops, how sizing works in three steps, Design your own, brand story, delivery and exchange promises, real reviews and customer photos when they exist. I choose and reorder these sections in admin.
 
-**Listing:** filters for category, price, colour, plating, occasion and availability; sorting; filters kept in the URL; crawlable pages.
+**Listing:** filters for collection, shape (almond, coffin, stiletto, square, oval), length (short, medium, long), finish (glossy, matte, chrome, 3D art), colour, price and availability; sorting; filters kept in the URL; crawlable pages.
 
-**Search:** instant suggestions with image and price, tolerant of spelling mistakes ("jhumka", "jhumki", "earings").
+**Search:** instant suggestions with image and price, tolerant of spelling mistakes ("nail", "nails", "press on", "pressons").
 
-**Product:**
-
-- several images and video, swipe on mobile, zoom
-- variants (colour, ring or bangle size), each with its own SKU, price, stock and images
-- material, plating, stones, weight, size, box contents, care
-- a clear line saying the piece is artificial jewellery
-- size guide with measuring steps
-- delivery fee and estimate by city, exchange policy, COD note
-- low-stock note only when true
-- sold out: "Tell me when it's back" by email or WhatsApp
+**Product (nail set):**
+- several close-up images and a short video, swipe on mobile, zoom
+- options: shape, length and **size**. Size is either a standard size (XS, S, M, L) or "Send my measurements": ten numbers, one per nail, with a picture guide. Each sellable combination has its own SKU, stock and price.
+- what's in the box (nails per set, glue, adhesive tabs, file, cuticle stick, prep pad), how long they last, how to apply and remove, and that they can be reused with care
+- made-to-order sets show their making time ("Ready to ship in 3 days")
+- low-stock note only when true; sold out: "Tell me when it's back"
 - sticky "Add to bag" on mobile, "Buy now", and "Ask on WhatsApp" with the product link filled in
+
+**Sizing helper:** a page and pop-up explaining how to measure each nail with tape or a ruler, plus a printable sizing card. Customers can save their measurements on this device for next time. Admin can buy a **sizing kit** as a cheap product that comes with a coupon for the full set.
+
+**Design your own (custom order):** a guided form, not a blank box.
+1. Pick shape, length and finish.
+2. Describe the idea, pick up to three colours, choose a vibe, and upload up to five reference images.
+3. Size: standard size or ten measurements.
+4. Needed-by date, with the earliest possible date shown.
+5. Contact details and the custom-order terms (original designs only; no refunds once making starts).
+It creates a **custom request**, not an order. I review it in admin, set the price and making time and optionally send a sketch, and the customer gets a quote by email and WhatsApp with **Accept and pay**. Accepting creates an order that requires advance payment (full, or a deposit I set). Quotes expire after a time I set.
 
 **Bag:** drawer and page, free-delivery progress, coupon. Always re-check price and stock on the server.
 
 **Checkout:** one page, no account, under a minute.
-
 - Name, mobile, city (searchable list I control in admin), address, nearest landmark, email, optional note
 - Email is optional but encouraged: "Get your receipt and tracking by email"
 - Accept `03XXXXXXXXX`, `+923XXXXXXXXX`, `923XXXXXXXXX`; store as E.164
-- COD, or advance payment by bank transfer, Easypaisa or JazzCash with a discount I set. For advance payment, show account details from settings, take a transaction ID and screenshot, and wait for my approval.
+- Ready-made sets: COD, or advance payment by bank transfer, Easypaisa or JazzCash with a discount I set. Custom sets: advance only. For advance payment, show account details from settings, take a transaction ID and screenshot, and wait for my approval.
 - Show the full total, including delivery, before "Place order"
 
-**After ordering:** thank-you page, then `/track` using order number plus phone. Signed links in messages let the customer confirm, correct the address, cancel before packing, and request an exchange after delivery.
+**After ordering:** thank-you page, then `/track` using order number plus phone. Signed links in messages let the customer confirm, correct the address, cancel before making or packing, and request an exchange after delivery. Custom orders show their making stage.
 
-**Other pages:** about, contact, FAQ, care, size guide, delivery, exchange and returns, privacy, terms. Draft them, make them editable in admin, and list what I must review.
+**Other pages:** about, contact, FAQ, how to apply, sizing guide, care, custom-order terms, delivery, exchange and returns (made-to-measure and custom sets are not returnable unless faulty; say so clearly at checkout), privacy, terms. Draft them, make them editable in admin, and list what I must review.
 
 ---
 
@@ -146,10 +178,9 @@ After building the home, listing, product, bag, checkout, tracking and admin ord
 
 Same brand, calmer: light, fast, clear, and comfortable on a phone. Installable as an app.
 
-**Home:** opens with "What needs you now": orders to pack, payments to check, orders to call, returns to inspect, low stock. Then sales, orders, average order, confirmation, delivery and return rates by date.
+**Home:** opens with "What needs you now": custom requests to quote, custom sets to make (with due dates), orders to pack, payments to check, orders to call, returns to inspect, low stock. Then sales, orders, average order, confirmation, delivery and return rates by date.
 
 **Orders**
-
 - search by order number, phone or name; filters; full timeline; every message sent, with its status
 - edit items or address before dispatch, with totals and stock corrected automatically
 - print packing slip and address label
@@ -159,23 +190,30 @@ Same brand, calmer: light, fast, clear, and comfortable on a phone. Installable 
 - "Call these" list with tap-to-call, tap-to-WhatsApp and one-tap outcome
 
 **Products**
-
 - add, edit, duplicate, draft, publish, schedule, archive
+- a product is either **in stock** or **made to order** (with making time); made-to-order products have no stock limit but can have a daily capacity
 - **upload many images at once**, from phone or computer: drag to reorder, choose the main image, crop to 4:5, alt text, assign to variants, replace, delete, with progress and retry
 - variants generator, unit cost, vendor, vendor SKU, compare-at price only if it was genuinely charged before
 - bulk edit of price, stock, category and status; CSV import with preview and clear errors
 - live preview before publishing
 
-**Stock**
+**Custom requests**
+- a queue: new, quoted, accepted, paid, making, ready, dispatched, declined, expired
+- view the customer's description, colours, sizes and reference images (private; never public)
+- set price, deposit, making time and expiry; attach a sketch or mock-up image; send the quote with one tap
+- decline with a reason, including requests for protected characters or logos
+- a making board with due dates, sorted by what is most urgent, with a "Ready to pack" button
+- a customer's saved measurements are visible on every order
 
+**Stock**
 - quick update screen: search, type the new quantity, save, designed for a phone
 - on hand, reserved and available; low-stock level per variant
 - every change recorded with reason, person and time
-- receive stock from a vendor, with cost
+- receive stock from a supplier, with cost (nail tips, glue, packaging), and see materials running low
 
-**Categories and options:** add, rename, reorder, nest, hide and add images to categories; manage occasions, colours, platings, sizes and any new attribute; build collections by hand or by rule. A category with products cannot be deleted until they are moved. Changed web addresses redirect automatically.
+**Categories and options:** add, rename, reorder, nest, hide and add images to categories; manage shapes, lengths, finishes, vibes, colours, sizes and any new attribute, so jewellery attributes (plating, stone) can be added later without code; build collections by hand or by rule. A category with products cannot be deleted until they are moved. Changed web addresses redirect automatically.
 
-**Looks:** upload a photo, tap to place each point of light, link it to a product, choose the look for the home page.
+**Banner:** upload each layer (sky, woman, hand, and one hand image per featured set), tap to place the dots of light on each nail, link each set to its product, set the order and timing, and preview at phone and desktop size before publishing.
 
 **Content:** home sections, announcement bar, all policy pages, FAQ, menu.
 
@@ -194,42 +232,49 @@ Same brand, calmer: light, fast, clear, and comfortable on a phone. Installable 
 ## 6. Orders and stock: must be exact
 
 Separate fields:
-
 - `orderStatus`: `pending_confirmation → confirmed → packed → dispatched → out_for_delivery → delivered`, or `cancelled`, `returning`, `returned`
 - `paymentStatus`: `cod_due`, `awaiting_verification`, `paid`, `cod_collected`, `refund_due`, `refunded`
 
 Every change goes through one `transitionOrder()` service. It checks the move is allowed, runs in a transaction, writes a permanent event and queues messages. No other code changes a status.
 
 **Placing an order**
-
 - The browser sends products, quantities, coupon and contact details only. The server works out all money.
 - One transaction checks stock, reserves it with an atomic conditional update, uses the coupon, saves the order with a snapshot of each item, and writes messages to an outbox.
-- An idempotency key stops double orders. Order numbers look like `TP-7K4M2Q` and cannot be guessed in sequence.
+- An idempotency key stops double orders. Order numbers look like `DS-7K4M2Q` and cannot be guessed in sequence.
 
-**Stock:** reserved when ordered, deducted when dispatched, released when cancelled. Returned pieces go back on sale only after I inspect them. Available stock can never go below zero.
+**Custom orders** follow the same state service, with extra stages `awaiting_quote → quoted → accepted → paid → making → ready → packed`. Making cannot start until payment is approved.
+
+**Stock:** for in-stock items, reserved when ordered, deducted when dispatched, released when cancelled. Returned items go back on sale only after I inspect them; used nail sets never do. Available stock can never go below zero.
 
 ---
 
 ## 7. Automation
 
-| When                         | Customer gets                                           | I get                                                                    |
-| ---------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Order placed (COD)           | Order received, with a **Confirm my order** button      | **Instant new-order alert**                                              |
-| No reply, 3 hours            | Reminder, only 9am to 9pm                               | Nothing                                                                  |
-| No reply, 20 hours           | Second reminder                                         | Added to "Call these"                                                    |
-| No reply, 48 hours           | Order cancelled, with a link to reorder; stock released | Included in daily summary                                                |
-| Customer confirms            | Confirmed, with what happens next                       | **"Pack this" alert** with items and address                             |
-| Advance payment sent         | Payment being checked                                   | Alert with approve link                                                  |
-| Payment approved or rejected | Payment received, or what to fix                        | "Pack this" if approved                                                  |
-| I tap Dispatched             | Tracking number and COD amount to keep ready            | Nothing                                                                  |
-| Out for delivery             | Reminder with amount                                    | Nothing                                                                  |
-| Delivered                    | Thank you and care tips; review request after 5 days    | Included in daily summary                                                |
-| Cancelled or returned        | Clear next steps                                        | Alert; inspection task for returns                                       |
-| Exchange requested           | Request received                                        | Alert                                                                    |
-| Back in stock                | Notice to those who asked                               | Nothing                                                                  |
-| Low stock                    | Nothing                                                 | Alert with vendor                                                        |
-| Every day, 9am               | Nothing                                                 | Summary: orders, to pack, to call, dispatched, returned, sales, problems |
-| Anything fails               | Nothing                                                 | Alert explaining what to do                                              |
+| When | Customer gets | I get |
+|---|---|---|
+| Order placed (COD) | Order received, with a **Confirm my order** button | **Instant new-order alert** |
+| No reply, 3 hours | Reminder, only 9am to 9pm | Nothing |
+| No reply, 20 hours | Second reminder | Added to "Call these" |
+| No reply, 48 hours | Order cancelled, with a link to reorder; stock released | Included in daily summary |
+| Customer confirms | Confirmed, with what happens next | **"Pack this" alert** with items and address |
+| Custom request sent | Request received, with what happens next | **Alert** with images and a link to quote |
+| I send a quote | Quote with **Accept and pay** | Nothing |
+| Quote not accepted, 24 hours | Reminder | Nothing |
+| Quote expires | Quote expired, with a link to ask again | Included in daily summary |
+| Custom set paid | Making has started, with ready date | **"Make this" alert** with due date |
+| Custom set due in 1 day, not ready | Nothing | Reminder |
+| Custom set marked ready | Your set is ready and on its way soon | "Pack this" alert |
+| Advance payment sent | Payment being checked | Alert with approve link |
+| Payment approved or rejected | Payment received, or what to fix | "Pack this" if approved |
+| I tap Dispatched | Tracking number and COD amount to keep ready | Nothing |
+| Out for delivery | Reminder with amount | Nothing |
+| Delivered | Thank you, how to apply and care tips; review request after 5 days | Included in daily summary |
+| Cancelled or returned | Clear next steps | Alert; inspection task for returns |
+| Exchange requested | Request received | Alert |
+| Back in stock | Notice to those who asked | Nothing |
+| Low stock | Nothing | Alert with vendor |
+| Every day, 9am | Nothing | Summary: orders, to pack, to call, dispatched, returned, sales, problems |
+| Anything fails | Nothing | Alert explaining what to do |
 
 **Customer channels:** email whenever an address is given, plus WhatsApp once connected. Until WhatsApp is connected, or if a message fails, the order gets a one-tap button in admin that opens WhatsApp with the right message already written. The system must never silently lose a message.
 
@@ -245,9 +290,9 @@ Every change goes through one `transitionOrder()` service. It checks the move is
 
 Build with React Email in the brand style. Each has a plain-text version, works in Gmail on Android, Apple Mail and Outlook, and in dark mode.
 
-**Customer:** order received with confirm button, reminder, final reminder, confirmed, payment being checked, payment received, payment problem, dispatched, out for delivery, delivered with care tips, review request, cancelled, return or exchange update, refund, back in stock.
+**Customer:** custom request received, quote, quote reminder, quote expired, making started, set ready, order received with confirm button, reminder, final reminder, confirmed, payment being checked, payment received, payment problem, dispatched, out for delivery, delivered with care tips, review request, cancelled, return or exchange update, refund, back in stock.
 
-**Owner:** new order, pack this, check payment, cancelled, return to inspect, exchange request, low stock, daily summary, system problem, new admin login.
+**Owner:** new custom request, quote accepted, make this, custom set due soon, new order, pack this, check payment, cancelled, return to inspect, exchange request, low stock, daily summary, system problem, new admin login.
 
 Send from `orders@` the brand domain with a reply-to I actually read. `SETUP.md` must explain SPF, DKIM and DMARC step by step. Handle bounces and complaints. Add an admin button that sends me a test of every email. Email is optional for customers, so no step may depend on it.
 
@@ -296,6 +341,11 @@ Do not integrate PostEx now. Build a `CourierAdapter` (cities, create, track, ca
 12. Dispatch needs a tracking number and cannot be repeated by accident
 13. A returned piece is not sellable until inspected
 14. Uploading 10 images from a phone, reordering, and deleting one works
+21. Custom request with 5 reference images → quote → accept → pay → making → ready → dispatched, with every message sent once
+22. An expired quote cannot be accepted; a custom order cannot start making before payment is approved
+23. Made-to-order products never show "sold out" from stock, but respect daily capacity
+24. Saved measurements reach the order and the packing slip correctly
+25. The banner shows its final frame immediately with reduced motion and still meets the speed targets
 15. Renaming a category redirects the old address; a category with products cannot be deleted
 16. Every admin route refuses a visitor without login
 17. One customer cannot open another's order
@@ -307,13 +357,13 @@ Do not integrate PostEx now. Build a `CourierAdapter` (cities, create, track, ca
 
 1. **Base:** repo, environment checks, database, admin login with two-factor, job queue and worker, mocks, design tokens, logo
 2. **Catalogue and admin:** products, multi-image upload, categories, options, stock
-3. **Store design:** home, listing, product, search, looks; first design review
-4. **Orders:** bag, checkout, order service, tracking, admin orders and pack flow
+3. **Store design:** the banner first, then home, listing, product, sizing, search; first design review
+4. **Orders:** bag, checkout, order service, Design your own, custom requests and quotes, tracking, admin orders, making board and pack flow
 5. **Automation:** every email, Telegram alerts, reminders, daily summary, WhatsApp adapter
 6. **Growth:** pixel, Conversions API, feed, search optimisation, coupons, reviews, reports
 7. **Hardening:** all tests, second design review, security, speed, backups, staging deployment
 
-If time runs short, cut from phase 6 (reviews, reports, collections by rule). Never cut order safety, email, alerts, security or tests.
+If time runs short, cut from phase 6 (reviews, reports, collections by rule, the banner's set-switching). Never cut the banner's first animation, custom orders, order safety, email, alerts, security or tests.
 
 ## 14. Files to deliver
 
@@ -326,4 +376,4 @@ If time runs short, cut from phase 6 (reviews, reports, collections by rule). Ne
 
 ## Start now
 
-Read this whole file. Reply with (1) contradictions or risks you see, (2) the folder structure and data models, (3) a one-paragraph description of how the home page will look and feel, and (4) only the questions that truly block phase 1. Then build phase 1.
+Read this whole file. Reply with (1) contradictions or risks you see, (2) the folder structure and data models, (3) a description of the home banner frame by frame and how you will keep it fast, and (4) only the questions that truly block phase 1. Then build phase 1.

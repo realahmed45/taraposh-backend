@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { mockControl } from "../src/integrations/mock-control.js";
-import { Coupon, Job, Message, Order, OrderEvent, StockMovement } from "../src/models/index.js";
+import { AdminNotice, Coupon, Job, Message, Order, OrderEvent, StockMovement } from "../src/models/index.js";
 import { CUSTOMER, customerCancel, customerConfirm, editOrderItems, inspectReturnedItem, placeOrder, transitionOrder } from "../src/services/orders.js";
 import { drainQueue } from "../src/services/queue.js";
 import { app, drain, hoursFromNow, messages, orderInput, place, seedAlerts, seedCity, seedProduct, variant, OWNER_EMAIL } from "./helpers.js";
@@ -102,12 +102,12 @@ describe("placing orders", () => {
     await expect(place(variantId, String(city._id), { phone: "12345" })).rejects.toMatchObject({ code: "invalid_phone" });
   });
 
-  it("order numbers look like TP-7K4M2Q and are not sequential", async () => {
+  it("order numbers look like DS-7K4M2Q and are not sequential", async () => {
     const city = await seedCity();
     const { variantId } = await seedProduct({ stock: 9 });
     const a = await place(variantId, String(city._id));
     const b = await place(variantId, String(city._id));
-    expect(a.number).toMatch(/^TP-[2-9A-HJ-NP-Z]{6}$/);
+    expect(a.number).toMatch(/^DS-[2-9A-HJ-NP-Z]{6}$/);
     expect(a.number).not.toBe(b.number);
   });
 });
@@ -164,7 +164,7 @@ describe("4. coupons", () => {
 });
 
 describe("messages", () => {
-  it("5. a new order sends the customer email and both owner alerts once each", async () => {
+  it("5. a new order sends the customer email and the owner alert email once each", async () => {
     await seedAlerts();
     const city = await seedCity();
     const { variantId } = await seedProduct();
@@ -174,19 +174,17 @@ describe("messages", () => {
     const all = await messages({ orderId: o._id });
     const cust = all.filter((m) => m.audience === "customer" && m.channel === "email");
     const ownerEmail = all.filter((m) => m.audience === "owner" && m.channel === "email");
-    const ownerTg = all.filter((m) => m.audience === "owner" && m.channel === "telegram");
     expect(cust).toHaveLength(1);
     expect(cust[0]).toMatchObject({ status: "sent", template: "order_received_cod", to: "ayesha@example.com" });
     expect(cust[0]!.html).toContain("Confirm my order");
     expect(cust[0]!.text).toContain(o.number);
     expect(ownerEmail).toHaveLength(1);
     expect(ownerEmail[0]).toMatchObject({ status: "sent", template: "new_order", to: OWNER_EMAIL });
-    expect(ownerTg).toHaveLength(1);
-    expect(ownerTg[0]!.text).toContain(o.number);
-    expect(ownerTg[0]!.text).toContain("Lahore");
+    expect(all.filter((m) => m.audience === "owner")).toHaveLength(1); // the email is the only owner message
+    expect(ownerEmail[0]!.text).toContain(o.number);
+    expect(ownerEmail[0]!.text).toContain("Lahore");
     const sent = mockControl.sent();
     expect(sent.filter((s) => s.channel === "email")).toHaveLength(2);
-    expect(sent.filter((s) => s.channel === "telegram")).toHaveLength(1);
   });
 
   it("6. no email address: the order still works from start to finish", async () => {
@@ -207,7 +205,7 @@ describe("messages", () => {
     expect(await Message.countDocuments({ orderId: o._id, audience: "customer", channel: "email" })).toBe(0);
   });
 
-  it("7. a failed email retries, then appears in System health and alerts me on Telegram", async () => {
+  it("7. a failed email retries, then appears in System health and leaves a notice in admin", async () => {
     await seedAlerts();
     const city = await seedCity();
     const { variantId } = await seedProduct();
@@ -219,10 +217,15 @@ describe("messages", () => {
     expect(custEmail!.attempts).toBeGreaterThanOrEqual(5); // it retried
     const failedJobs = await Job.find({ status: "failed", type: "send_message" }).lean();
     expect(failedJobs.length).toBeGreaterThanOrEqual(1); // listed in System health
-    const tg = await Message.find({ channel: "telegram", template: "system_problem" }).lean();
-    expect(tg.length).toBeGreaterThanOrEqual(1);
-    expect(tg[0]!.status).toBe("sent");
-    expect(tg[0]!.text).toContain("Something needs you");
+    // The notice inside admin is saved in the database, so it reaches me while email is down.
+    const notices = await AdminNotice.find({ kind: "system_problem" }).lean();
+    expect(notices.length).toBeGreaterThanOrEqual(1);
+    expect(notices[0]).toMatchObject({ title: "Something needs you", link: "/admin/system" });
+    expect(notices[0]!.body).toContain("A message could not be sent after several tries.");
+    // An alert email is created for me too. (It cannot go out while email is down, and its own failure raises no further alert.)
+    const alertEmails = await Message.find({ audience: "owner", channel: "email", template: "system_problem" }).lean();
+    expect(alertEmails.length).toBeGreaterThanOrEqual(1);
+    expect(alertEmails[0]).toMatchObject({ to: OWNER_EMAIL, subject: "Something needs you" });
   });
 
   it("every customer WhatsApp message carries a one-tap fallback link, so none is lost", async () => {

@@ -66,7 +66,7 @@ for (const [n, d] of DEMOS.entries()) {
   const p = await createProduct(
     {
       title,
-      description: `${d.title} from the Taraposh demo catalogue. This is sample text so you can see how a product page reads: describe how the piece looks, how it feels to wear and what it pairs with.`,
+      description: `${d.title} from the Das Sitare demo catalogue. This is sample text so you can see how a product page reads: describe how the piece looks, how it feels to wear and what it pairs with.`,
       categoryIds: cat ? [String(cat._id)] : [],
       attributes: { occasion: d.occasion, plating: [d.plating], ...(d.colours ? { colour: d.colours } : {}) },
       material: d.material,

@@ -13,7 +13,7 @@ export default async function setup() {
     replSet: { count: 1, storageEngine: "wiredTiger" },
     instanceOpts: [{ dbPath }],
   });
-  process.env.MONGODB_URI = rs.getUri("taraposh_test");
+  process.env.MONGODB_URI = rs.getUri("dassitare_test");
   process.env.NODE_ENV = "test";
   return async () => {
     await rs.stop({ doCleanup: true, force: true });

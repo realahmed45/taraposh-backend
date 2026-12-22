@@ -166,7 +166,7 @@ adminCatalogRouter.post(
 adminCatalogRouter.post(
   "/products/variants/generate",
   h(async (req, res) => {
-    const b = z.object({ axes: z.record(z.string(), z.array(z.string().max(60)).max(30)), skuPrefix: z.string().max(20).default("TP"), price: z.number().int().min(0).default(0) }).parse(req.body);
+    const b = z.object({ axes: z.record(z.string(), z.array(z.string().max(60)).max(30)), skuPrefix: z.string().max(20).default("DS"), price: z.number().int().min(0).default(0) }).parse(req.body);
     const names = new Map((await Option.find({}).lean()).map((o) => [o.slug, o.name]));
     const combos = generateVariantCombos(b.axes);
     res.json({

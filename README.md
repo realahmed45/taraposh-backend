@@ -1,10 +1,10 @@
-# Taraposh backend
+# Das Sitare backend
 
-The API and always-on worker for the Taraposh jewellery store. The storefront and admin live in a separate repo (`taraposh-frontend`, deployed to Vercel) and talk to this API.
+The API and always-on worker for the Das Sitare store. The storefront and admin live in a separate repo (`taraposh-frontend`, deployed to Vercel) and talk to this API.
 
 - **API**: Express 5 + TypeScript, MongoDB (Mongoose), Zod validation.
 - **Worker**: a job queue kept in MongoDB. It sends every email, WhatsApp message and owner alert, runs confirmation reminders, the daily summary, nightly backups and scheduled publishing. It can run inside the API process (`RUN_WORKER_IN_WEB=true`) or as its own process (`npm run start:worker`).
-- **Integrations**: email (Resend), WhatsApp Cloud API, Telegram, Cloudinary, S3-compatible backups, Meta Conversions API, courier. Each has a mock, so the whole system runs locally with no keys.
+- **Integrations**: email (Resend), WhatsApp Cloud API, Cloudinary, S3-compatible backups, Meta Conversions API, courier. Each has a mock, so the whole system runs locally with no keys.
 
 ## Run it locally
 
@@ -56,7 +56,7 @@ Rules the code keeps:
 - `transitionOrder()` in `services/orders.ts` is the only code that changes an order's status or payment status. It runs in a transaction, writes a permanent event and queues messages.
 - Stock changes only through `services/stock.ts`, with conditional atomic updates, so the last piece can't be sold twice.
 - Every message has a unique key, so a repeated job or webhook can't send it twice.
-- Every new order writes a notice for admin in the same transaction as the order: the backup when email or Telegram fail.
+- Every new order writes a notice for admin in the same transaction as the order: the backup when the alert email fails.
 - Every admin route checks the session itself; nothing relies only on the frontend.
 
 ## Other documents

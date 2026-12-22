@@ -14,7 +14,7 @@ const schema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(4000),
-    MONGODB_URI: z.string().min(1).default("mongodb://127.0.0.1:27017/taraposh?replicaSet=rs0"),
+    MONGODB_URI: z.string().min(1).default("mongodb://127.0.0.1:27017/dassitare?replicaSet=rs0"),
 
     /** Public URL of the store (the Vercel site). Used in every customer link. */
     PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
@@ -32,8 +32,8 @@ const schema = z
     EMAIL_PROVIDER: z.enum(["mock", "resend"]).default("mock"),
     RESEND_API_KEY: z.string().optional(),
     RESEND_WEBHOOK_SECRET: z.string().optional(),
-    EMAIL_FROM: z.string().default("Taraposh <orders@taraposh.pk>"),
-    EMAIL_REPLY_TO: z.string().default("hello@taraposh.pk"),
+    EMAIL_FROM: z.string().default("Das Sitare <orders@dassitare.com>"),
+    EMAIL_REPLY_TO: z.string().default("hello@dassitare.com"),
 
     WHATSAPP_PROVIDER: z.enum(["mock", "cloud", "off"]).default("mock"),
     WHATSAPP_TOKEN: z.string().optional(),
@@ -45,14 +45,11 @@ const schema = z
     /** Graph API version for the Conversions API. */
     META_API_VERSION: z.string().default("v27.0"),
 
-    TELEGRAM_PROVIDER: z.enum(["mock", "live"]).default("mock"),
-    TELEGRAM_BOT_TOKEN: z.string().optional(),
-
     STORAGE_PROVIDER: z.enum(["mock", "cloudinary"]).default("mock"),
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
-    CLOUDINARY_FOLDER: z.string().default("taraposh"),
+    CLOUDINARY_FOLDER: z.string().default("dassitare"),
     /** Public base URL of this API, used for locally stored (mock) images. */
     PUBLIC_API_URL: z.string().url().default("http://localhost:4000"),
 
@@ -88,7 +85,6 @@ const schema = z
       ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN"],
       "WHATSAPP_PROVIDER=cloud",
     );
-    need(env.TELEGRAM_PROVIDER === "live", ["TELEGRAM_BOT_TOKEN"], "TELEGRAM_PROVIDER=live");
     need(
       env.STORAGE_PROVIDER === "cloudinary",
       ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"],

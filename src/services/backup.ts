@@ -22,7 +22,7 @@ export async function createBackup(): Promise<{ name: string; bytes: number; col
   }
   const json = EJSON.stringify({ version: 1, createdAt: new Date(), collections: out }, { relaxed: false });
   const gz = zlib.gzipSync(Buffer.from(json));
-  const name = `taraposh-${new Date().toISOString().replace(/[:.]/g, "-")}.json.gz`;
+  const name = `dassitare-${new Date().toISOString().replace(/[:.]/g, "-")}.json.gz`;
   const store = getBackupStore();
   await store.put(name, gz);
   await SystemState.updateOne(

@@ -51,7 +51,7 @@ export function createApp() {
     if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
     const origin = req.headers.origin;
     if (origin && !origins.includes(origin) && origin !== env.PUBLIC_SITE_URL) {
-      return res.status(403).json({ error: { code: "bad_origin", message: "This request didn't come from the Taraposh site." } });
+      return res.status(403).json({ error: { code: "bad_origin", message: "This request didn't come from the Das Sitare site." } });
     }
     next();
   });

@@ -269,7 +269,7 @@ publicRouter.get(
       const img = p.images.find((im: any) => (im.variantIds ?? []).some((id: any) => String(id) === String(v._id))) ?? p.images[0];
       const extra = p.images.filter((im: any) => im.url !== img.url).slice(0, 9);
       const title = `${p.title}${v.label ? ` - ${v.label}` : ""}`.slice(0, 150);
-      const desc = (p.description || `${p.title}. Artificial jewellery by Taraposh.`).replace(/\s+/g, " ").slice(0, 5000);
+      const desc = (p.description || `${p.title}. By Das Sitare.`).replace(/\s+/g, " ").slice(0, 5000);
       items.push(
         [
           "<item>",
@@ -285,7 +285,7 @@ publicRouter.get(
           `<g:link>${esc(`${env.PUBLIC_SITE_URL}/product/${p.slug}?v=${v._id}`)}</g:link>`,
           `<g:image_link>${esc(img.url)}</g:image_link>`,
           ...extra.map((im: any) => `<g:additional_image_link>${esc(im.url)}</g:additional_image_link>`),
-          `<g:brand>${esc(s.business?.name ?? "Taraposh")}</g:brand>`,
+          `<g:brand>${esc(s.business?.name ?? "Das Sitare")}</g:brand>`,
           `<g:identifier_exists>no</g:identifier_exists>`,
           `<g:google_product_category>Apparel &amp; Accessories &gt; Jewelry</g:google_product_category>`,
           p.plating ? `<g:color>${esc(p.plating)}</g:color>` : "",
@@ -296,7 +296,7 @@ publicRouter.get(
     res.set("content-type", "application/xml; charset=utf-8");
     res.set("cache-control", "public, max-age=900");
     res.send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Taraposh</title><link>${env.PUBLIC_SITE_URL}</link><description>Taraposh product feed</description>${items.join("\n")}</channel></rss>`,
+      `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Das Sitare</title><link>${env.PUBLIC_SITE_URL}</link><description>Das Sitare product feed</description>${items.join("\n")}</channel></rss>`,
     );
   }),
 );
@@ -420,7 +420,7 @@ publicRouter.post(
   h(async (req, res) => {
     const body = z.object({ orderNumber: z.string().trim().max(20), phone: z.string().trim().max(20) }).parse(req.body);
     const phone = normalizePkMobile(body.phone);
-    const number = body.orderNumber.toUpperCase().replace(/\s/g, "").replace(/^(TP)?-?/, "TP-");
+    const number = body.orderNumber.toUpperCase().replace(/\s/g, "").replace(/^(DS)?-?/, "DS-");
     const started = Date.now();
     const order = phone ? await Order.findOne({ number, "customer.phone": phone }).lean() : null;
     // Even out timing between found and not found.

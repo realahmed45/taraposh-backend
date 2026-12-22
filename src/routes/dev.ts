@@ -71,7 +71,7 @@ devRouter.post(
 devRouter.post(
   "/fail-next",
   h(async (req, res) => {
-    const b = z.object({ channel: z.enum(["email", "whatsapp", "telegram"]), times: z.number().int().min(1).max(20).default(1) }).parse(req.body);
+    const b = z.object({ channel: z.enum(["email", "whatsapp"]), times: z.number().int().min(1).max(20).default(1) }).parse(req.body);
     mockControl.failNext(b.channel, b.times);
     res.json({ ok: true });
   }),

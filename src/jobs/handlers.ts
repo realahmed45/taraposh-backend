@@ -88,11 +88,11 @@ export function registerAllHandlers() {
           heading: "It's back",
           intro: [`${title} is available again at ${formatRs(v.price)}. Pieces like this go quickly, so we wanted you to know first.`],
           button: { label: "See the piece", url },
-          footer: { businessName: "Taraposh", replyTo: env.EMAIL_REPLY_TO, siteUrl: env.PUBLIC_SITE_URL },
+          footer: { businessName: "Das Sitare", replyTo: env.EMAIL_REPLY_TO, siteUrl: env.PUBLIC_SITE_URL },
         });
         await upsertAndSend({ audience: "customer", channel: "email", template: "back_in_stock", to: r.contact, subject: `Back in stock: ${prod.title}`, html, text, dedupeKey: key });
       } else {
-        const text = `Good news! ${title} is back at Taraposh (${formatRs(v.price)}): ${url}`;
+        const text = `Good news! ${title} is back at Das Sitare (${formatRs(v.price)}): ${url}`;
         const { getWhatsAppProvider } = await import("../integrations/whatsapp/index.js");
         const wa = getWhatsAppProvider();
         await upsertAndSend({
@@ -102,7 +102,7 @@ export function registerAllHandlers() {
           to: r.contact,
           subject: `Back in stock: ${prod.title}`,
           text,
-          waTemplate: "tp_back_in_stock",
+          waTemplate: "ds_back_in_stock",
           waParams: [title, formatRs(v.price), `button:${prod.slug}`],
           waFallbackUrl: `https://wa.me/${waDigits(r.contact)}?text=${encodeURIComponent(text)}`,
           status: wa.connected ? "queued" : "manual_pending",

@@ -2,7 +2,6 @@ import { AdminNotice } from "../models/system.js";
 import { env } from "../config/env.js";
 import { renderEmail } from "../emails/render.js";
 import { getEmailProvider } from "../integrations/email/index.js";
-import { getTelegramProvider } from "../integrations/telegram/index.js";
 import { getWhatsAppProvider } from "../integrations/whatsapp/index.js";
 import { logger } from "../lib/logger.js";
 import { waDigits } from "../lib/phone.js";
@@ -19,7 +18,7 @@ import { getSettings, isAlertEnabled, type AlertKind } from "./settings.js";
 
 const footer = async () => {
   const s = await getSettings();
-  return { businessName: s.business?.name ?? "Taraposh", replyTo: env.EMAIL_REPLY_TO, siteUrl: env.PUBLIC_SITE_URL };
+  return { businessName: s.business?.name ?? "Das Sitare", replyTo: env.EMAIL_REPLY_TO, siteUrl: env.PUBLIC_SITE_URL };
 };
 
 async function createMessage(doc: Record<string, unknown> & { dedupeKey: string }) {
@@ -93,10 +92,10 @@ function eventSuffix(event: string, order: any): string {
   return "";
 }
 
-/** Owner alerts: email + Telegram to every recipient, if that alert is switched on. */
+/** Owner alerts: an email to every recipient, if that alert is switched on. */
 export async function queueOwnerAlert(alert: OwnerAlert, key: string, orderId?: string) {
-  // Backup channel first: a notice inside admin is saved whatever happens to email and
-  // Telegram, and even when that alert is switched off for those channels.
+  // Backup channel first: a notice inside admin is saved whatever happens to the email,
+  // and even when that alert is switched off.
   // (A new order's notice was already saved with the order, under the same key.)
   await AdminNotice.updateOne(
     { key },
@@ -118,7 +117,6 @@ export async function queueOwnerAlert(alert: OwnerAlert, key: string, orderId?: 
   const s = await getSettings();
   const ft = await footer();
   const emails: string[] = s.alerts?.emails ?? [];
-  const chats: string[] = s.alerts?.telegramChatIds ?? [];
   if (emails.length) {
     const { html, text } = await renderEmail({
       audience: "owner",
@@ -144,18 +142,6 @@ export async function queueOwnerAlert(alert: OwnerAlert, key: string, orderId?: 
         dedupeKey: `owner:${key}:email:${to}`,
       });
     }
-  }
-  for (const chat of chats) {
-    await createMessage({
-      orderId: orderId ?? null,
-      audience: "owner",
-      channel: "telegram",
-      template: alert.kind,
-      to: chat,
-      subject: alert.subject,
-      text: alert.telegram,
-      dedupeKey: `owner:${key}:telegram:${chat}`,
-    });
   }
 }
 
@@ -193,12 +179,6 @@ export async function handleSendMessage({ messageId }: { messageId: string }, ct
         idempotencyKey: msg.dedupeKey,
         tags: [{ name: "template", value: msg.template }],
       });
-      providerId = r.id;
-      isMock = p.isMock;
-      provider = p.name;
-    } else if (msg.channel === "telegram") {
-      const p = getTelegramProvider();
-      const r = await p.send(msg.to, msg.text);
       providerId = r.id;
       isMock = p.isMock;
       provider = p.name;

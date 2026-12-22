@@ -4,7 +4,7 @@ What to do when something goes wrong. Start at **Admin → System**: it shows th
 
 ## Never missing an order
 
-Every new order is announced three ways: email, Telegram, and a **notice inside admin** (the bell at the top). The notice is saved in the database together with the order, so it appears even if email and Telegram both fail, are switched off, or the worker is down. If you ever suspect alerts aren't arriving, open admin: the bell and "What needs you now" are always right.
+Every new order is announced two ways: an email, and a **notice inside admin** (the bell at the top). The notice is saved in the database together with the order, so it appears even if the email fails, is switched off, or the worker is down. If you ever suspect alerts aren't arriving, open admin: the bell and "What needs you now" are always right.
 
 ## Messages aren't going out
 

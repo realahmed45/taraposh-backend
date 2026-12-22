@@ -16,7 +16,7 @@ export const CUSTOMER_EVENTS: CustomerEvent[] = [
 export function sampleOrder(overrides: Record<string, unknown> = {}) {
   return {
     _id: new mongoose.Types.ObjectId(),
-    number: "TP-TEST01",
+    number: "DS-TEST01",
     version: 1,
     customer: { name: "Ayesha Khan", phone: "+923001234567", email: "", city: "Lahore", address: "House 12, Street 4, Model Town", landmark: "Central Park" },
     items: [
@@ -38,7 +38,7 @@ export function sampleOrder(overrides: Record<string, unknown> = {}) {
 /** Sends one test of every email to `to`. Subjects are prefixed [TEST]. */
 export async function sendTestEmails(to: string) {
   const settings = await getSettings();
-  const footer = { businessName: settings.business?.name ?? "Taraposh", replyTo: env.EMAIL_REPLY_TO, siteUrl: env.PUBLIC_SITE_URL };
+  const footer = { businessName: settings.business?.name ?? "Das Sitare", replyTo: env.EMAIL_REPLY_TO, siteUrl: env.PUBLIC_SITE_URL };
   const provider = getEmailProvider();
   const batch = randomToken(4);
   const results: { template: string; ok: boolean; error?: string }[] = [];
@@ -64,7 +64,7 @@ export async function sendTestEmails(to: string) {
     if (a) await send(`owner_${a.kind}`, a.subject, { audience: "owner", preview: a.intro[0] ?? a.heading, heading: a.heading, intro: a.intro, details: a.details, lines: a.lines, button: a.button, orderNumber: a.orderNumber, footer });
   }
   const simple = [
-    simpleAlert("low_stock", "Low stock: Sample jhumka earrings", ["TP-JHUMKA-GOLD (Gold): 2 available, 1 reserved.", "Vendor: Sample vendor"]),
+    simpleAlert("low_stock", "Low stock: Sample jhumka earrings", ["DS-JHUMKA-GOLD (Gold): 2 available, 1 reserved.", "Vendor: Sample vendor"]),
     simpleAlert("daily_summary", "Daily summary · sample", ["New orders: 6", "To pack: 3", "To call: 1", "Dispatched: 4", "Delivered: 5 (sales Rs 14,200)", "Returned: 0", "Problems: none"]),
     simpleAlert("system_problem", "Something needs you", ["A message could not be sent after several tries.", "Open System health and tap Retry."]),
     simpleAlert("admin_login", "New admin sign-in", ["Owner signed in.", "IP 203.0.113.10"]),

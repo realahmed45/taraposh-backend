@@ -51,7 +51,7 @@ describe("16. every admin route refuses a visitor without login", () => {
   it("returns 401 for every route with a made-up cookie", async () => {
     const failures: string[] = [];
     for (const [method, path] of ALL_ADMIN_ROUTES) {
-      const res = await (request(app) as any)[method.toLowerCase()](path).set("Cookie", "tp_admin=not-a-real-session").set("x-csrf-token", "x").send({});
+      const res = await (request(app) as any)[method.toLowerCase()](path).set("Cookie", "ds_admin=not-a-real-session").set("x-csrf-token", "x").send({});
       if (res.status !== 401) failures.push(`${method} ${path} -> ${res.status}`);
     }
     expect(failures).toEqual([]);
@@ -83,11 +83,11 @@ describe("16. every admin route refuses a visitor without login", () => {
 
   it("staff can't use owner-only routes", async () => {
     const owner = await adminAgent();
-    const made = await owner.post("/api/admin/team", { email: "staff@taraposh.test", name: "Staff", password: "another-long-password-2" });
+    const made = await owner.post("/api/admin/team", { email: "staff@dassitare.test", name: "Staff", password: "another-long-password-2" });
     expect(made.status).toBe(201);
     // Staff signs in (sets up 2FA too).
     const agent = request.agent(app);
-    await agent.post("/api/admin/auth/login").send({ email: "staff@taraposh.test", password: "another-long-password-2" });
+    await agent.post("/api/admin/auth/login").send({ email: "staff@dassitare.test", password: "another-long-password-2" });
     const setup = await agent.post("/api/admin/auth/totp/setup").send({});
     const done = await agent.post("/api/admin/auth/totp/setup/confirm").send({ code: totpAt(setup.body.secret, Date.now()) });
     expect(done.body.signedIn).toBe(true);
@@ -134,7 +134,7 @@ describe("admin sign-in", () => {
 
   it("locks the account after repeated wrong passwords, and never says which part was wrong", async () => {
     await createAdmin(OWNER_EMAIL, "Owner", OWNER_PASSWORD, "owner");
-    const wrongUser = await request(app).post("/api/admin/auth/login").send({ email: "nobody@taraposh.test", password: "whatever-long-pass" });
+    const wrongUser = await request(app).post("/api/admin/auth/login").send({ email: "nobody@dassitare.test", password: "whatever-long-pass" });
     const wrongPass = await request(app).post("/api/admin/auth/login").send({ email: OWNER_EMAIL, password: "wrong-password-xx" });
     expect(wrongUser.status).toBe(401);
     expect(wrongUser.body).toEqual(wrongPass.body);

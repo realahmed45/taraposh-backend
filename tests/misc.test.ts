@@ -149,8 +149,8 @@ describe("daily summary", () => {
     await drainQueue(hoursFromNow(25));
     await drainQueue(hoursFromNow(25));
     const sum = await Message.find({ template: "daily_summary" }).lean();
-    expect(sum.map((m) => m.channel).sort()).toEqual(["email", "telegram"]);
-    expect(sum.find((m) => m.channel === "telegram")!.text).toContain("To pack: 1");
+    expect(sum.map((m) => m.channel)).toEqual(["email"]);
+    expect(sum[0]!.text).toContain("To pack: 1");
   });
 
   it("an alert switched off in settings is not sent", async () => {
@@ -173,7 +173,7 @@ describe("daily summary", () => {
     await place(String(p.body.variants[0]._id), String(city._id));
     await drain();
     await drain();
-    const alert = await Message.findOne({ template: "low_stock", channel: "telegram" }).lean();
+    const alert = await Message.findOne({ template: "low_stock", channel: "email" }).lean();
     expect(alert!.text).toContain("Low piece");
     expect(alert!.text).toContain("Anarkali Traders");
   });
@@ -263,7 +263,7 @@ describe("Meta Conversions API", () => {
       event_time: 1700000000,
       event_id: "purchase_TP-ABC234_x",
       user: { phone: "+923001234567", email: " Hira@Example.com ", city: "Rahim Yar Khan", ip: "203.0.113.5", userAgent: "UA", fbp: "fb.1.1.2" },
-      custom: { currency: "PKR", value: 1650, content_ids: ["v1"], order_id: "TP-ABC234" },
+      custom: { currency: "PKR", value: 1650, content_ids: ["v1"], order_id: "DS-ABC234" },
     });
     const ev = body.data[0];
     const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");

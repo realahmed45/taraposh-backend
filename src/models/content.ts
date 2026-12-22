@@ -17,11 +17,11 @@ const settingsSchema = new Schema(
   {
     key: { type: String, default: "main", unique: true },
     business: {
-      name: { type: String, default: "Taraposh" },
+      name: { type: String, default: "Das Sitare" },
       legalName: { type: String, default: "" },
       phone: { type: String, default: "" },
       whatsapp: { type: String, default: "" }, // E.164
-      email: { type: String, default: "hello@taraposh.pk" },
+      email: { type: String, default: "hello@dassitare.com" },
       address: { type: String, default: "" },
       instagram: { type: String, default: "" },
       facebook: { type: String, default: "" },
@@ -72,7 +72,6 @@ const settingsSchema = new Schema(
     },
     alerts: {
       emails: { type: [String], default: [] },
-      telegramChatIds: { type: [String], default: [] },
       /** alert name -> enabled */
       enabled: {
         type: Map,

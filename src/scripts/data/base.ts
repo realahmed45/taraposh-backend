@@ -30,11 +30,11 @@ const REVIEW_NOTE = "> **Draft for you to review.** Text in [square brackets] ne
 export const PAGES: { slug: string; title: string; seoDescription: string; body: string }[] = [
   {
     slug: "about",
-    title: "About Taraposh",
-    seoDescription: "Taraposh means dressed in stars. Artificial jewellery for women in Pakistan, delivered to your door.",
+    title: "About Das Sitare",
+    seoDescription: "Das Sitare means ten stars. Artificial jewellery for women in Pakistan, delivered to your door.",
     body: `${REVIEW_NOTE}## Dressed in stars
 
-Taraposh (تاراپوش) means *dressed in stars*. We think of every piece as a small point of light, and of an outfit as a constellation: the jhumkay, the choori, the ring that pulls it all together.
+Das Sitare (دس Sitare) means *ten stars*. We think of every piece as a small point of light, and of an outfit as a constellation: the jhumkay, the choori, the ring that pulls it all together.
 
 We make and source artificial jewellery for the days that matter and the days that don't: Eid mornings, mehndi nights, and ordinary Tuesdays at the office.
 
@@ -47,21 +47,21 @@ We make and source artificial jewellery for the days that matter and the days th
 
 ## Who we are
 
-[Write two or three sentences about yourself: where you are based, why you started Taraposh, and who packs the parcels.]`,
+[Write two or three sentences about yourself: where you are based, why you started Das Sitare, and who packs the parcels.]`,
   },
   {
     slug: "contact",
     title: "Contact us",
-    seoDescription: "Reach Taraposh on WhatsApp, email or Instagram.",
+    seoDescription: "Reach Das Sitare on WhatsApp, email or Instagram.",
     body: `${REVIEW_NOTE}We're a small team and we read every message.
 
 - **WhatsApp:** [03XX XXXXXXX] (fastest)
-- **Email:** [hello@taraposh.pk]
-- **Instagram:** [@taraposh]
+- **Email:** [hello@dassitare.com]
+- **Instagram:** [@dassitare]
 
 **Hours:** [Monday to Saturday, 10am to 7pm]
 
-**About an order?** Include your order number (it looks like TP-7K4M2Q) so we can help straight away. You can also [track your order](/track) any time.
+**About an order?** Include your order number (it looks like DS-7K4M2Q) so we can help straight away. You can also [track your order](/track) any time.
 
 **Return address:** [Your return address]`,
   },
@@ -179,7 +179,7 @@ The courier will usually call first and try again. If a parcel can't be delivere
   {
     slug: "exchange-and-returns",
     title: "Exchange and returns",
-    seoDescription: "How exchanges and returns work at Taraposh.",
+    seoDescription: "How exchanges and returns work at Das Sitare.",
     body: `${REVIEW_NOTE}We want you to love what you ordered. If something isn't right, here's what to do.
 
 ## You can ask for an exchange if
@@ -217,7 +217,7 @@ You can cancel from the link in your order message any time **before the order i
   {
     slug: "privacy",
     title: "Privacy policy",
-    seoDescription: "What information Taraposh collects and how it is used.",
+    seoDescription: "What information Das Sitare collects and how it is used.",
     body: `${REVIEW_NOTE}Last updated: [date]
 
 ## What we collect
@@ -248,7 +248,7 @@ Messages about your order (confirmation, tracking, delivery) are part of the ser
 
 ## Your choices
 
-You can ask us to **show you, correct or delete** your information. Write to [hello@taraposh.pk]. We keep order records as long as the law and our accounts require.
+You can ask us to **show you, correct or delete** your information. Write to [hello@dassitare.com]. We keep order records as long as the law and our accounts require.
 
 ## Security
 
@@ -261,14 +261,14 @@ Payment screenshots are stored privately. Staff access is protected with two-ste
   {
     slug: "terms",
     title: "Terms and conditions",
-    seoDescription: "The terms that apply when you order from Taraposh.",
+    seoDescription: "The terms that apply when you order from Das Sitare.",
     body: `${REVIEW_NOTE}Last updated: [date]
 
-By ordering from Taraposh you agree to these terms.
+By ordering from Das Sitare you agree to these terms.
 
 ## Our products
 
-All Taraposh pieces are **artificial (fashion) jewellery**. They are not gold, silver or precious stones unless a product page clearly says so. Colours can look slightly different on different screens.
+All Das Sitare pieces are **artificial (fashion) jewellery**. They are not gold, silver or precious stones unless a product page clearly says so. Colours can look slightly different on different screens.
 
 ## Prices
 
@@ -299,7 +299,7 @@ Reviews come from customers who received their order. We remove spam and abusive
 ];
 
 export const FAQ: [string, string, string][] = [
-  ["Orders", "Is this real gold or silver?", "No. Every Taraposh piece is artificial (fashion) jewellery. Each product page tells you the material and the plating."],
+  ["Orders", "Is this real gold or silver?", "No. Every Das Sitare piece is artificial (fashion) jewellery. Each product page tells you the material and the plating."],
   ["Orders", "How do I confirm my order?", "After you order, we message you with a **Confirm my order** button. One tap confirms it and we start packing. If you don't confirm within 48 hours the order is cancelled automatically."],
   ["Orders", "Can I change or cancel my order?", "Yes, until it's packed. Open the link in your order message and choose **Change address** or **Cancel**."],
   ["Orders", "Do I need an account?", "No. Just your name, mobile number and address."],

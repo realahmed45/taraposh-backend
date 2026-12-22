@@ -57,7 +57,7 @@ adminOrdersRouter.get(
       else {
         // A six-letter name can look like an order number, so try both.
         const or: any[] = [{ "customer.name": { $regex: escapeRe(q.q), $options: "i" } }];
-        if (/^(TP-?)?[A-Z0-9]{1,6}$/.test(num)) or.push({ number: { $regex: `^TP-${escapeRe(num.replace(/^TP-?/, ""))}` } });
+        if (/^(DS-?)?[A-Z0-9]{1,6}$/.test(num)) or.push({ number: { $regex: `^DS-${escapeRe(num.replace(/^DS-?/, ""))}` } });
         filter.$or = or;
       }
     }
@@ -124,7 +124,7 @@ adminOrdersRouter.get(
         outcome: o.callList?.outcome ?? "",
         attempts: o.callList?.attempts ?? 0,
         telUrl: `tel:${o.customer.phone}`,
-        waUrl: `https://wa.me/${waDigits(o.customer.phone)}?text=${encodeURIComponent(`Assalam o alaikum ${o.customer.name.split(" ")[0]}! This is Taraposh about your order ${o.number} (Rs ${o.total.toLocaleString("en-US")}). Shall we send it?`)}`,
+        waUrl: `https://wa.me/${waDigits(o.customer.phone)}?text=${encodeURIComponent(`Assalam o alaikum ${o.customer.name.split(" ")[0]}! This is Das Sitare about your order ${o.number} (Rs ${o.total.toLocaleString("en-US")}). Shall we send it?`)}`,
       })),
     });
   }),
@@ -168,7 +168,7 @@ adminOrdersRouter.get(
         .join(","),
     );
     res.set("content-type", "text/csv; charset=utf-8");
-    res.set("content-disposition", `attachment; filename="taraposh-orders-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.set("content-disposition", `attachment; filename="dassitare-orders-${new Date().toISOString().slice(0, 10)}.csv"`);
     res.send(`\uFEFF${head.map(cell).join(",")}\n${rows.join("\n")}`);
   }),
 );

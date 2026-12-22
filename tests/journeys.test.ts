@@ -16,7 +16,7 @@ describe("17. one customer cannot open another's order", () => {
     const { variantId } = await seedProduct({ stock: 3 });
     const mine = await place(variantId, String(city._id), { phone: "03001111111" });
     const wrongPhone = await request(app).post("/api/track").send({ orderNumber: mine.number, phone: "03002222222" });
-    const noSuchOrder = await request(app).post("/api/track").send({ orderNumber: "TP-ZZZZZZ", phone: "03001111111" });
+    const noSuchOrder = await request(app).post("/api/track").send({ orderNumber: "DS-ZZZZZZ", phone: "03001111111" });
     expect(wrongPhone.status).toBe(404);
     expect(noSuchOrder.status).toBe(404);
     expect(wrongPhone.body).toEqual(noSuchOrder.body); // identical answers
@@ -152,7 +152,7 @@ describe("19. full journey: ad link -> product -> checkout -> confirm -> pack ->
     expect(order!.tracking).toMatchObject({ utmSource: "instagram", utmCampaign: "eid_launch", fbclid: "abc123" });
     const first = await Message.findOne({ orderId: order!._id, channel: "email", audience: "customer" }).lean();
     expect(first!.html).toContain(`/o/${token.split(".")[0]}`);
-    expect(await Message.countDocuments({ orderId: order!._id, audience: "owner", template: "new_order", status: "sent" })).toBe(2);
+    expect(await Message.countDocuments({ orderId: order!._id, audience: "owner", template: "new_order", status: "sent" })).toBe(1);
     // Purchase sent to Meta once, with the same event id the browser uses.
     const purchases = mockControl.sent().filter((s) => s.channel === "capi" && s.to === "Purchase");
     expect(purchases).toHaveLength(1);
@@ -178,8 +178,9 @@ describe("19. full journey: ad link -> product -> checkout -> confirm -> pack ->
     expect(c2.status).toBe(200);
     await drain();
     const packAlerts = await Message.find({ orderId: order!._id, audience: "owner", template: "pack_this" }).lean();
-    expect(packAlerts).toHaveLength(2); // one email + one Telegram, not four
-    expect(packAlerts.find((m) => m.channel === "telegram")!.text).toContain("Clifton");
+    expect(packAlerts).toHaveLength(1); // one email, not two
+    expect(packAlerts[0]!.channel).toBe("email");
+    expect(packAlerts[0]!.text).toContain("Clifton");
 
     // Owner: "What needs you now" shows one to pack.
     const dash = await admin.get("/api/admin/dashboard");
@@ -283,7 +284,7 @@ describe("20. full journey: refused parcel -> returned -> inspected -> back in s
     const returned = await admin.post(`/api/admin/orders/${id}/transition`, { to: "returned" });
     expect(returned.body.order).toMatchObject({ orderStatus: "returned", paymentStatus: "cod_due" }); // nothing was collected
     await drain();
-    expect(await Message.countDocuments({ orderId: id, audience: "owner", template: "return_to_inspect" })).toBe(2);
+    expect(await Message.countDocuments({ orderId: id, audience: "owner", template: "return_to_inspect" })).toBe(1);
     expect((await admin.get("/api/admin/dashboard")).body.needsYou.returnsToInspect).toBe(1);
 
     // Still not on sale, and nobody has been told it's back.

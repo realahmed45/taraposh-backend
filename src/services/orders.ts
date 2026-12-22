@@ -278,7 +278,7 @@ async function placeOrderTx(input: PlaceOrderInput, phone: string, actor: Actor,
 
   const oid = String(orderId);
   // Backup notification: saved with the order itself, so admin shows the new order
-  // even if the worker, email and Telegram are all down.
+  // even if the worker and email are both down.
   await AdminNotice.create(
     [
       {

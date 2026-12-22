@@ -124,7 +124,7 @@ export function Layout(props: EmailContent) {
             <Row>
               <Column>
                 <Text className="tp-heading" style={{ margin: 0, fontFamily: display, fontSize: 22, letterSpacing: 1, color: C.raat }}>
-                  <span style={{ color: C.sona }}>✦</span> Taraposh
+                  <span style={{ color: C.sona }}>✦</span> Das Sitare
                 </Text>
               </Column>
               <Column align="right">
@@ -235,7 +235,7 @@ export function Layout(props: EmailContent) {
           <Section style={{ padding: "16px 8px" }}>
             <Text className="tp-muted" style={{ margin: 0, fontSize: 12, lineHeight: "18px", color: C.inkMuted }}>
               {isOwner
-                ? "Taraposh admin alert. Change who gets alerts in Admin → Settings → Alerts."
+                ? "Das Sitare admin alert. Change who gets alerts in Admin → Settings → Alerts."
                 : `Questions? Just reply to this email or write to ${props.footer.replyTo}.`}
             </Text>
             <Text className="tp-muted" style={{ margin: "6px 0 0", fontSize: 12, lineHeight: "18px", color: C.inkMuted }}>

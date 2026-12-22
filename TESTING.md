@@ -17,9 +17,9 @@ Tests run against a real MongoDB replica set started in memory (downloaded once 
 | 2 | Double tap on Place order makes one order (service and HTTP) | `tests/orders.test.ts` |
 | 3 | A changed price sent from the browser is ignored | `tests/orders.test.ts` |
 | 4 | Expired and used-up coupons are refused, including at the same moment | `tests/orders.test.ts` |
-| 5 | A new order sends the customer email and both owner alerts once each | `tests/orders.test.ts` |
+| 5 | A new order sends the customer email and the owner alert email once each | `tests/orders.test.ts` |
 | 6 | No email address: the order still works start to finish | `tests/orders.test.ts` |
-| 7 | A failed email retries, then shows in System health and alerts on Telegram | `tests/orders.test.ts` |
+| 7 | A failed email retries, then shows in System health and leaves a notice in admin | `tests/orders.test.ts` |
 | 8 | A confirmed or cancelled order gets no more reminders | `tests/orders.test.ts` |
 | 9 | No reply for 48 hours cancels the order and releases stock | `tests/orders.test.ts` |
 | 10 | Confirm and cancel pressed together gives one clear result | `tests/orders.test.ts` |
@@ -38,13 +38,13 @@ Tests run against a real MongoDB replica set started in memory (downloaded once 
 
 ### What the automated tests do not cover
 
-- Real providers. Resend, WhatsApp, Telegram, Cloudinary, S3 and Meta are written from their current documentation but are only exercised through mocks. Test each once after adding its keys (below).
+- Real providers. Resend, WhatsApp, Cloudinary, S3 and Meta are written from their current documentation but are only exercised through mocks. Test each once after adding its keys (below).
 - A real phone browser.
 
 ## Testing by hand, locally
 
 1. `npm run dev:db`, `npm run dev`, `npm run seed:demo`, and start the frontend.
-2. Place an order on the store. Open `/dev/outbox` on the frontend: you should see the customer email, the owner email and the Telegram alert.
+2. Place an order on the store. Open `/dev/outbox` on the frontend: you should see the customer email and the owner alert email. The bell in admin shows the new-order notice.
 3. From the outbox, press **Simulate: customer confirms** (or open the link in the email). The "Pack this" alert appears.
 4. In admin: tick the items, enter courier and tracking, **Dispatched**; then **Delivered**.
 5. `POST /api/dev/run-jobs?all=1` runs every scheduled job now (reminders, review request) without waiting days.
@@ -55,7 +55,6 @@ Tests run against a real MongoDB replica set started in memory (downloaded once 
 | Key | Check |
 |---|---|
 | Resend | Admin → System → Send test emails. Open several in Gmail on a phone. Check dark mode. |
-| Telegram | Admin → System → Send test alert. |
 | Cloudinary | Upload a product photo; it should load from `res.cloudinary.com`. |
 | WhatsApp | Place an order with your own number; the template should arrive. Reply YES. |
 | Backups | Admin → System → Back up now; the file appears in the bucket. Then do the restore drill in RUNBOOK.md. |

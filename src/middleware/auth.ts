@@ -4,7 +4,7 @@ import { AppError, forbidden, unauthorized } from "../lib/errors.js";
 import { safeEqual } from "../lib/crypto.js";
 import type { Actor } from "../services/stock.js";
 
-export const ADMIN_COOKIE = "tp_admin";
+export const ADMIN_COOKIE = "ds_admin";
 
 declare module "express-serve-static-core" {
   interface Request {

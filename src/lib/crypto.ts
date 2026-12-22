@@ -19,7 +19,7 @@ export function safeEqual(a: string, b: string): boolean {
   return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
 }
 
-/** Order numbers: TP-XXXXXX from an alphabet without look-alike characters. Random, not sequential. */
+/** Order numbers: DS-XXXXXX from an alphabet without look-alike characters. Random, not sequential. */
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export function randomCode(length: number): string {
   const out: string[] = [];
@@ -34,7 +34,7 @@ export function randomCode(length: number): string {
 }
 
 export function newOrderNumber(): string {
-  return `TP-${randomCode(6)}`;
+  return `DS-${randomCode(6)}`;
 }
 
 // AES-256-GCM for secrets at rest (2FA secrets).

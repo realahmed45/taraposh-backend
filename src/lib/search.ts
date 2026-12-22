@@ -1,10 +1,11 @@
 /**
- * Spelling-tolerant search for Roman Urdu and English jewellery words.
+ * Spelling-tolerant search for Roman Urdu and English shop words.
  * "jhumka", "jhumki" and "jhumkay" share a key; "earings" matches "earrings";
  * and small typos are forgiven with edit distance.
  */
 
 const SYNONYMS: Record<string, string[]> = {
+  nail: ["nails", "nakhun", "nakhoon", "presson", "pressons", "press", "fake", "acrylic", "tips"],
   earring: ["jhumka", "jhumki", "bali", "baliyan", "tops", "stud", "studs", "chandbali", "earing", "ear"],
   necklace: ["haar", "mala", "chain", "choker", "locket", "pendant", "galuband"],
   bangle: ["kara", "kada", "kangan", "choori", "churi", "chooriyan", "bracelet"],

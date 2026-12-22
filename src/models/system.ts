@@ -31,7 +31,7 @@ const messageSchema = new Schema(
   {
     orderId: { type: Schema.Types.ObjectId, default: null, index: true },
     audience: { type: String, enum: ["customer", "owner"], required: true },
-    channel: { type: String, enum: ["email", "whatsapp", "telegram"], required: true },
+    channel: { type: String, enum: ["email", "whatsapp"], required: true },
     template: { type: String, required: true },
     to: { type: String, required: true },
     subject: { type: String, default: "" },
@@ -111,7 +111,7 @@ export const AuditLog: mongoose.Model<any> = mongoose.model("AuditLog", auditSch
 /**
  * In-admin notices: the backup channel for owner alerts. A notice is saved in the
  * database itself (for a new order, in the same transaction as the order), so the
- * admin always shows it even if email and Telegram both fail or are switched off.
+ * admin always shows it even if the alert email fails or is switched off.
  */
 const adminNoticeSchema = new Schema(
   {

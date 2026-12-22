@@ -109,8 +109,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
             ],
             after: [helpLine],
           },
-          wa: { template: "tp_order_received", params: [name, num, total], buttonParam: t },
-          waText: `Assalam o alaikum ${name}! Shukriya for your Taraposh order ${num} (${total}, cash on delivery).\n\nPlease confirm so we can pack it: ${link}`,
+          wa: { template: "ds_order_received", params: [name, num, total], buttonParam: t },
+          waText: `Assalam o alaikum ${name}! Shukriya for your Das Sitare order ${num} (${total}, cash on delivery).\n\nPlease confirm so we can pack it: ${link}`,
         };
       }
       return {
@@ -129,8 +129,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           totals: totals(order),
           after: [helpLine],
         },
-        wa: { template: "tp_order_received_advance", params: [name, num, total], buttonParam: t },
-        waText: `Assalam o alaikum ${name}! Shukriya for your Taraposh order ${num} (${total}). Payment details and status: ${link}`,
+        wa: { template: "ds_order_received_advance", params: [name, num, total], buttonParam: t },
+        waText: `Assalam o alaikum ${name}! Shukriya for your Das Sitare order ${num} (${total}). Payment details and status: ${link}`,
       };
     }
     case "reminder1":
@@ -148,8 +148,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           lines: lines(order),
           after: ["Changed your mind? You can cancel from the same page."],
         },
-        wa: { template: "tp_confirm_reminder", params: [name, num, total], buttonParam: t },
-        waText: `${name}, your Taraposh order ${num} (${total}) is waiting for your confirmation. Confirm here: ${link}`,
+        wa: { template: "ds_confirm_reminder", params: [name, num, total], buttonParam: t },
+        waText: `${name}, your Das Sitare order ${num} (${total}) is waiting for your confirmation. Confirm here: ${link}`,
       };
     case "reminder2":
       return {
@@ -167,8 +167,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           orderNumber: num,
           after: [helpLine],
         },
-        wa: { template: "tp_final_reminder", params: [name, num], buttonParam: t },
-        waText: `${name}, last reminder for your Taraposh order ${num}. If it isn't confirmed soon, we'll release the pieces. Confirm: ${link}`,
+        wa: { template: "ds_final_reminder", params: [name, num], buttonParam: t },
+        waText: `${name}, last reminder for your Das Sitare order ${num}. If it isn't confirmed soon, we'll release the pieces. Confirm: ${link}`,
       };
     case "order_confirmed":
       // Advance orders get "payment received" instead (it says what happens next).
@@ -189,7 +189,7 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           lines: lines(order),
           totals: totals(order),
         },
-        wa: { template: "tp_order_confirmed", params: [name, num, total], buttonParam: t },
+        wa: { template: "ds_order_confirmed", params: [name, num, total], buttonParam: t },
         waText: `Shukriya ${name}! Order ${num} is confirmed and being packed. Please keep ${total} ready for the rider. Track: ${link}`,
       };
     case "payment_submitted":
@@ -203,8 +203,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           stage: 0,
           orderNumber: num,
         },
-        wa: { template: "tp_payment_checking", params: [name, num], buttonParam: t },
-        waText: `Thanks ${name}! We're checking your payment for Taraposh order ${num} and will update you soon.`,
+        wa: { template: "ds_payment_checking", params: [name, num], buttonParam: t },
+        waText: `Thanks ${name}! We're checking your payment for Das Sitare order ${num} and will update you soon.`,
       };
     case "payment_approved":
       return {
@@ -223,7 +223,7 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           lines: lines(order),
           totals: totals(order),
         },
-        wa: { template: "tp_payment_received", params: [name, total, num], buttonParam: t },
+        wa: { template: "ds_payment_received", params: [name, total, num], buttonParam: t },
         waText: `Shukriya ${name}! We've received ${total} for order ${num}. It's confirmed and being packed. Track: ${link}`,
       };
     case "payment_rejected":
@@ -243,8 +243,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           orderNumber: num,
           after: [helpLine],
         },
-        wa: { template: "tp_payment_problem", params: [name, num, order.payment?.rejectReason || "details didn't match"], buttonParam: t },
-        waText: `${name}, we couldn't verify the payment for Taraposh order ${num}${order.payment?.rejectReason ? ` (${order.payment.rejectReason})` : ""}. Please share the details again: ${link}`,
+        wa: { template: "ds_payment_problem", params: [name, num, order.payment?.rejectReason || "details didn't match"], buttonParam: t },
+        waText: `${name}, we couldn't verify the payment for Das Sitare order ${num}${order.payment?.rejectReason ? ` (${order.payment.rejectReason})` : ""}. Please share the details again: ${link}`,
       };
     case "order_dispatched": {
       const tr = order.courier?.trackingNumber ?? "";
@@ -265,8 +265,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           stage: 2,
           orderNumber: num,
         },
-        wa: { template: "tp_dispatched", params: [name, num, courier, tr, cod ? formatRs(order.codAmount) : "Rs 0 (paid)"], buttonParam: t },
-        waText: `${name}, your Taraposh order ${num} is on its way with ${courier}. Tracking: ${tr}.${cod ? ` Please keep ${formatRs(order.codAmount)} ready for the rider.` : ""}`,
+        wa: { template: "ds_dispatched", params: [name, num, courier, tr, cod ? formatRs(order.codAmount) : "Rs 0 (paid)"], buttonParam: t },
+        waText: `${name}, your Das Sitare order ${num} is on its way with ${courier}. Tracking: ${tr}.${cod ? ` Please keep ${formatRs(order.codAmount)} ready for the rider.` : ""}`,
       };
     }
     case "order_out_for_delivery":
@@ -283,8 +283,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           stage: 3,
           orderNumber: num,
         },
-        wa: { template: "tp_out_for_delivery", params: [name, num, cod ? formatRs(order.codAmount) : "Rs 0 (paid)"], buttonParam: t },
-        waText: `${name}, your Taraposh order ${num} arrives today.${cod ? ` Please keep ${formatRs(order.codAmount)} ready.` : ""}`,
+        wa: { template: "ds_out_for_delivery", params: [name, num, cod ? formatRs(order.codAmount) : "Rs 0 (paid)"], buttonParam: t },
+        waText: `${name}, your Das Sitare order ${num} arrives today.${cod ? ` Please keep ${formatRs(order.codAmount)} ready.` : ""}`,
       };
     case "order_delivered":
       return {
@@ -295,15 +295,15 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           heading: "Delivered. Wear them well.",
           intro: [
             `Your order ${num} has arrived. We hope you love every piece.`,
-            "To keep the shine: put jewellery on after perfume and makeup, keep it away from water, and store each piece in its pouch.",
+            "To make them last: keep them dry for the first hour, be gentle with your hands, and store each piece in its box.",
             `Something not right? You can ask for an exchange within ${settings.exchange?.windowDays ?? 7} days.`,
           ],
           button: { label: "Request an exchange", url: link },
           stage: 4,
           orderNumber: num,
         },
-        wa: { template: "tp_delivered", params: [name, num], buttonParam: t },
-        waText: `${name}, your Taraposh order ${num} has been delivered. Wear them well! Tip: perfume first, jewellery last, and keep pieces dry.`,
+        wa: { template: "ds_delivered", params: [name, num], buttonParam: t },
+        waText: `${name}, your Das Sitare order ${num} has been delivered. Wear them well! Tip: keep them dry for the first hour and store them in the box.`,
       };
     case "review_request": {
       const rl = reviewLink(String(order._id));
@@ -318,8 +318,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           button: { label: "Write a review", url: rl },
           orderNumber: num,
         },
-        wa: { template: "tp_review_request", params: [name, num], buttonParam: rl.split("/review/")[1] },
-        waText: `${name}, how are your Taraposh pieces? We'd love an honest review: ${rl}`,
+        wa: { template: "ds_review_request", params: [name, num], buttonParam: rl.split("/review/")[1] },
+        waText: `${name}, how are your Das Sitare pieces? We'd love an honest review: ${rl}`,
       };
     }
     case "order_cancelled": {
@@ -340,8 +340,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           button: { label: "Order again", url: `${env.PUBLIC_SITE_URL}/reorder/${t}` },
           orderNumber: num,
         },
-        wa: { template: "tp_order_cancelled", params: [name, num], buttonParam: t },
-        waText: `${name}, your Taraposh order ${num} has been cancelled.${order.paymentStatus === "refund_due" ? " Your advance payment will be refunded." : ""} You can order again anytime: ${env.PUBLIC_SITE_URL}/reorder/${t}`,
+        wa: { template: "ds_order_cancelled", params: [name, num], buttonParam: t },
+        waText: `${name}, your Das Sitare order ${num} has been cancelled.${order.paymentStatus === "refund_due" ? " Your advance payment will be refunded." : ""} You can order again anytime: ${env.PUBLIC_SITE_URL}/reorder/${t}`,
       };
     }
     case "order_returning":
@@ -358,8 +358,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           orderNumber: num,
           after: [helpLine],
         },
-        wa: { template: "tp_return_update", params: [name, num], buttonParam: t },
-        waText: `${name}, the courier is returning your Taraposh order ${num} to us. If you still want it, reply here and we'll resend it.`,
+        wa: { template: "ds_return_update", params: [name, num], buttonParam: t },
+        waText: `${name}, the courier is returning your Das Sitare order ${num} to us. If you still want it, reply here and we'll resend it.`,
       };
     case "order_returned":
       return {
@@ -377,8 +377,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           orderNumber: num,
           after: [helpLine],
         },
-        wa: { template: "tp_return_received", params: [name, num], buttonParam: t },
-        waText: `${name}, we've received your Taraposh order ${num} back.${order.paymentStatus === "refund_due" ? " Your refund is being prepared." : ""}`,
+        wa: { template: "ds_return_received", params: [name, num], buttonParam: t },
+        waText: `${name}, we've received your Das Sitare order ${num} back.${order.paymentStatus === "refund_due" ? " Your refund is being prepared." : ""}`,
       };
     case "order_refunded":
       return {
@@ -392,8 +392,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           ],
           orderNumber: num,
         },
-        wa: { template: "tp_refund_sent", params: [name, formatRs(order.payment?.refundedAmount ?? order.total), num], buttonParam: t },
-        waText: `${name}, we've sent your refund of ${formatRs(order.payment?.refundedAmount ?? order.total)} for Taraposh order ${num}.`,
+        wa: { template: "ds_refund_sent", params: [name, formatRs(order.payment?.refundedAmount ?? order.total), num], buttonParam: t },
+        waText: `${name}, we've sent your refund of ${formatRs(order.payment?.refundedAmount ?? order.total)} for Das Sitare order ${num}.`,
       };
     case "exchange_requested":
       return {
@@ -405,8 +405,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           intro: [`Thanks, ${name}. We've received your exchange request for order ${num} and will message you within a day with the next steps.`],
           orderNumber: num,
         },
-        wa: { template: "tp_exchange_received", params: [name, num], buttonParam: t },
-        waText: `${name}, we've received your exchange request for Taraposh order ${num}. We'll be in touch within a day.`,
+        wa: { template: "ds_exchange_received", params: [name, num], buttonParam: t },
+        waText: `${name}, we've received your exchange request for Das Sitare order ${num}. We'll be in touch within a day.`,
       };
     default:
       return null;
@@ -421,7 +421,6 @@ export interface OwnerAlert {
   kind: string;
   subject: string;
   heading: string;
-  telegram: string;
   intro: string[];
   details?: [string, string][];
   lines?: { title: string; variant?: string; qty: number; amount: string }[];
@@ -429,25 +428,13 @@ export interface OwnerAlert {
   orderNumber?: string;
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 function orderAlert(kind: string, title: string, order: any, extra: string[] = []): OwnerAlert {
   const url = adminOrderLink(String(order._id));
-  const items = order.items.map((i: any) => `• ${i.title}${i.variantLabel ? ` (${i.variantLabel})` : ""} × ${i.qty}`);
   const pay = payLabel[order.paymentMethod] ?? order.paymentMethod;
-  const tg = [
-    `<b>${esc(title)}</b> · ${esc(order.number)}`,
-    `${esc(order.customer.name)} · ${esc(order.customer.city)}`,
-    ...items.map(esc),
-    `<b>${formatRs(order.total)}</b> · ${esc(pay)}`,
-    ...extra.map(esc),
-    `<a href="${url}">Open order</a>`,
-  ].join("\n");
   return {
     kind,
     subject: `${title}: ${order.number} · ${order.customer.name} · ${formatRs(order.total)}`,
     heading: `${title}: ${order.number}`,
-    telegram: tg,
     intro: extra,
     details: [
       ["Customer", order.customer.name],
@@ -500,7 +487,6 @@ export function simpleAlert(kind: string, title: string, body: string[], link?: 
     kind,
     subject: title,
     heading: title,
-    telegram: [`<b>${esc(title)}</b>`, ...body.map(esc), link ? `<a href="${link.url}">${esc(link.label)}</a>` : ""].filter(Boolean).join("\n"),
     intro: body,
     button: link,
   };
