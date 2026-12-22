@@ -17,13 +17,16 @@ export const CITIES: [string, string, number][] = [
 ];
 
 export const ATTRIBUTES = [
+  { key: "shape", name: "Shape", filterable: true, variantAxis: true, options: ["Almond", "Coffin", "Stiletto", "Square", "Oval"] },
+  { key: "length", name: "Length", filterable: true, variantAxis: true, options: ["Short", "Medium", "Long"] },
+  { key: "finish", name: "Finish", filterable: true, variantAxis: false, options: ["Glossy", "Matte", "Chrome", "3D art"] },
   { key: "occasion", name: "Occasion", filterable: true, variantAxis: false, options: ["Everyday", "Eid", "Mehndi", "Barat", "Office"] },
   { key: "colour", name: "Colour", filterable: true, variantAxis: true, options: [["Gold", "#C8963E"], ["Silver", "#C9CED8"], ["Rose gold", "#C98A7A"], ["Green", "#2F6B4F"], ["Red", "#A32035"], ["Maroon", "#6B1E2E"], ["Pink", "#D98AA6"], ["Blue", "#27477A"], ["White / pearl", "#F4F1EA"], ["Black", "#1B1B1F"], ["Multi", ""]] },
   { key: "plating", name: "Plating", filterable: true, variantAxis: false, options: ["Gold plated", "Silver plated", "Rose gold plated", "Antique finish", "Rhodium plated"] },
-  { key: "size", name: "Size", filterable: false, variantAxis: true, options: ["2.2", "2.4", "2.6", "2.8", "Ring 6", "Ring 7", "Ring 8", "Ring 9", "Adjustable", "One size"] },
+  { key: "size", name: "Size", filterable: false, variantAxis: true, options: ["XS", "S", "M", "L", "2.2", "2.4", "2.6", "2.8", "Ring 6", "Ring 7", "Ring 8", "Ring 9", "Adjustable", "One size"] },
 ] as const;
 
-export const CATEGORIES = ["Earrings", "Necklaces", "Bangles", "Rings", "Sets", "Tikka & Matha Patti"];
+export const CATEGORIES = ["Press-on nails", "Earrings", "Necklaces", "Bangles", "Rings", "Sets", "Tikka & Matha Patti"];
 
 const REVIEW_NOTE = "> **Draft for you to review.** Text in [square brackets] needs your real details before launch.\n\n";
 
@@ -31,19 +34,17 @@ export const PAGES: { slug: string; title: string; seoDescription: string; body:
   {
     slug: "about",
     title: "About Das Sitare",
-    seoDescription: "Das Sitare means ten stars. Artificial jewellery for women in Pakistan, delivered to your door.",
-    body: `${REVIEW_NOTE}## Dressed in stars
+    seoDescription: "Das Sitare means ten stars. Hand-designed press-on nails for women in Pakistan, delivered to your door.",
+    body: `${REVIEW_NOTE}## Ten stars
 
-Das Sitare (دس Sitare) means *ten stars*. We think of every piece as a small point of light, and of an outfit as a constellation: the jhumkay, the choori, the ring that pulls it all together.
-
-We make and source artificial jewellery for the days that matter and the days that don't: Eid mornings, mehndi nights, and ordinary Tuesdays at the office.
+Das Sitare (دس Sitare) means *ten stars*: ten nails, each one a small night sky. We design press-on nail sets by hand, and more pieces for women are on the way.
 
 ## What we promise
 
-- **Honest descriptions.** Every piece is artificial jewellery. We say what it is made of, how it is plated and how big it really is.
+- **Honest descriptions.** We say what each piece is made of, what is in the box and how big it really is.
 - **Photos of the real piece.** What you see is what we pack.
-- **Cash on delivery across Pakistan.** Pay when it arrives.
-- **Easy exchanges.** If something isn't right, tell us within [7] days.
+- **Delivery across Pakistan.** Pay cash on delivery, or in advance.
+- **Help if something is wrong.** Tell us within [7] days.
 
 ## Who we are
 
@@ -67,77 +68,59 @@ We make and source artificial jewellery for the days that matter and the days th
   },
   {
     slug: "care",
-    title: "Jewellery care",
-    seoDescription: "How to keep your artificial jewellery looking its best.",
-    body: `${REVIEW_NOTE}Artificial jewellery is plated, so a little care keeps it shining much longer.
+    title: "Wear and care",
+    seoDescription: "How to apply, remove and look after your Das Sitare press-on nails.",
+    body: `${REVIEW_NOTE}## Putting them on
 
-## The simple rules
+1. Wash and dry your hands. Push back the cuticles gently and wipe each nail with the prep pad.
+2. Lay the set out and match each press-on to its finger before you start.
+3. Use the **adhesive tabs** for a short wear, or the **glue** for a longer one.
+4. Press each nail on from the cuticle towards the tip and hold firmly for [20 to 30] seconds.
+5. Keep your hands dry for the first hour.
 
-1. **Jewellery goes on last.** Perfume, hairspray, lotion and makeup first, then your pieces.
-2. **Keep it dry.** Take pieces off before wuzu, washing hands, bathing or swimming.
-3. **Wipe after wearing.** A soft dry cloth removes sweat and oils.
-4. **Store separately.** Keep each piece in its pouch or a zip bag, away from air and sunlight, so pieces don't scratch each other.
-5. **Avoid chemicals.** Soap, detergent and cleaning sprays wear plating down.
+## Taking them off
 
-## What to expect
+Soak your fingertips in warm soapy water for [10 to 15] minutes, then lift each nail gently from the side with the cuticle stick. Never pull or force a nail off.
 
-Plating wears over time with use. This is normal for artificial jewellery and isn't a fault. How long it lasts depends on how often you wear a piece and how you look after it.
+## Wearing them again
 
-## If a stone comes loose
+Sets can be worn again with care. Peel off the old adhesive, wipe the back clean and keep the set in its box.
+
+## How long they last
+
+[Write how long your sets usually stay on with tabs and with glue, from your own testing.]
+
+## If something arrives damaged
 
 Message us with a photo within the exchange period and we'll help.`,
   },
   {
     slug: "size-guide",
     title: "Size guide",
-    seoDescription: "How to measure your bangle and ring size at home.",
-    body: `${REVIEW_NOTE}## Bangles
+    seoDescription: "How to find your press-on nail size at home.",
+    body: `${REVIEW_NOTE}## Press-on nails
 
-Bangle sizes are the **inner width in inches** (2.2, 2.4, 2.6, 2.8).
+Sets come in standard sizes (**XS, S, M, L**).
 
-### Measure a bangle you already own
+### Measure your nails
 
-1. Take a bangle that fits you well.
-2. Lay it flat and measure straight across the **inside** from edge to edge.
-3. Match the measurement:
+1. Stick a strip of clear tape across the **widest part** of one nail, from side to side.
+2. Mark both edges of the nail on the tape with a pen.
+3. Peel the tape off, lay it flat on a ruler and read the width in **millimetres**.
+4. Do this for all ten nails. Left and right hands can differ.
 
-| Size | Inner width |
-| --- | --- |
-| 2.2 | 2 2/16 in (5.4 cm) |
-| 2.4 | 2 4/16 in (5.7 cm) |
-| 2.6 | 2 6/16 in (6.0 cm) |
-| 2.8 | 2 8/16 in (6.4 cm) |
+### Find your size
 
-### No bangle to measure?
+| Size | Thumb | Index | Middle | Ring | Little |
+| --- | --- | --- | --- | --- | --- |
+| XS | [mm] | [mm] | [mm] | [mm] | [mm] |
+| S | [mm] | [mm] | [mm] | [mm] | [mm] |
+| M | [mm] | [mm] | [mm] | [mm] | [mm] |
+| L | [mm] | [mm] | [mm] | [mm] | [mm] |
 
-1. Bring your thumb and little finger together, as if sliding on a bangle.
-2. Wrap a strip of paper around the **widest part of your hand** (over the knuckles).
-3. Mark where it meets and measure the length.
+Between two sizes? Choose the larger one: a nail that is slightly wide can be filed at the sides.
 
-| Around the hand | Size |
-| --- | --- |
-| up to 17 cm | 2.2 |
-| 17 to 18 cm | 2.4 |
-| 18 to 19 cm | 2.6 |
-| 19 to 20.5 cm | 2.8 |
-
-Between two sizes? Choose the larger one.
-
-## Rings
-
-1. Wrap a strip of paper around the base of your finger.
-2. Mark where it meets and measure the length in millimetres.
-
-| Around the finger | Ring size |
-| --- | --- |
-| 51 to 52 mm | 6 |
-| 54 to 55 mm | 7 |
-| 56 to 57 mm | 8 |
-| 59 to 60 mm | 9 |
-
-Measure at the end of the day, when fingers are at their largest. Many of our rings are **adjustable** and fit most sizes.
-
-[Check these tables against your own stock before launch.]`,
+[Fill this table from the nail tips you actually use before launch.]`,
   },
   {
     slug: "delivery",
@@ -268,7 +251,9 @@ By ordering from Das Sitare you agree to these terms.
 
 ## Our products
 
-All Das Sitare pieces are **artificial (fashion) jewellery**. They are not gold, silver or precious stones unless a product page clearly says so. Colours can look slightly different on different screens.
+Each product page says what the piece is and what it is made of. Nothing we sell is gold, silver or precious stone unless a product page clearly says so. Colours can look slightly different on different screens.
+
+Our designs are original. We do not make pieces that copy protected characters, logos or other brands.
 
 ## Prices
 
@@ -299,7 +284,7 @@ Reviews come from customers who received their order. We remove spam and abusive
 ];
 
 export const FAQ: [string, string, string][] = [
-  ["Orders", "Is this real gold or silver?", "No. Every Das Sitare piece is artificial (fashion) jewellery. Each product page tells you the material and the plating."],
+  ["Orders", "What comes in a nail set?", "Each product page lists exactly what is in the box."],
   ["Orders", "How do I confirm my order?", "After you order, we message you with a **Confirm my order** button. One tap confirms it and we start packing. If you don't confirm within 48 hours the order is cancelled automatically."],
   ["Orders", "Can I change or cancel my order?", "Yes, until it's packed. Open the link in your order message and choose **Change address** or **Cancel**."],
   ["Orders", "Do I need an account?", "No. Just your name, mobile number and address."],
@@ -308,6 +293,6 @@ export const FAQ: [string, string, string][] = [
   ["Delivery", "How long does delivery take?", "Usually 2 to 5 working days depending on your city. Your checkout shows the estimate for your city."],
   ["Delivery", "How do I track my order?", "Use the [Track order](/track) page with your order number and mobile number, or the link in your messages."],
   ["Exchanges", "What if something is wrong?", "Tell us within the exchange period from your order link. See [Exchange and returns](/p/exchange-and-returns)."],
-  ["Care", "How do I keep my jewellery looking new?", "Keep it dry, put it on after perfume and makeup, and store each piece in its pouch. See [Jewellery care](/p/care)."],
-  ["Care", "Which bangle size am I?", "See our [Size guide](/p/size-guide) with two easy ways to measure at home."],
+  ["Care", "How do I put my nails on and take them off?", "See [Wear and care](/p/care) for the steps."],
+  ["Care", "Which size am I?", "See our [Size guide](/p/size-guide) to measure at home."],
 ];

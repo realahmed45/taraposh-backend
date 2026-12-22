@@ -20,9 +20,33 @@ export async function seedBase() {
     const slug = slugify(name);
     if (!(await Category.exists({ slug }))) await Category.create({ name, slug, order: i });
   }
-  for (const p of PAGES) await Page.updateOne({ slug: p.slug }, { $setOnInsert: { ...p, needsReview: true, published: true } }, { upsert: true });
+  for (const p of PAGES) {
+    await Page.updateOne({ slug: p.slug }, { $setOnInsert: { ...p, needsReview: true, published: true } }, { upsert: true });
+    // A draft the owner never edited follows the current draft text.
+    const cur = await Page.findOne({ slug: p.slug }).lean();
+    if (cur && untouched(cur) && (cur.body !== p.body || cur.title !== p.title)) {
+      await Page.updateOne({ _id: cur._id }, { $set: { title: p.title, body: p.body, seoDescription: p.seoDescription } }, { timestamps: false });
+    }
+  }
   if ((await FaqItem.countDocuments()) === 0) {
     await FaqItem.insertMany(FAQ.map(([group, question, answer], order) => ({ group, question, answer, order })));
   }
+  for (const [oldQuestion, question] of Object.entries(RENAMED_FAQ)) {
+    const next = FAQ.find((f) => f[1] === question);
+    const cur = await FaqItem.findOne({ question: oldQuestion }).lean();
+    if (next && cur && untouched(cur)) await FaqItem.updateOne({ _id: cur._id }, { $set: { question: next[1], answer: next[2] } }, { timestamps: false });
+  }
   return { cities: await City.countDocuments(), categories: await Category.countDocuments(), pages: await Page.countDocuments() };
 }
+
+/** True when a seeded document has never been saved since it was created. */
+function untouched(doc: { createdAt?: Date; updatedAt?: Date }) {
+  return !!doc.createdAt && !!doc.updatedAt && Math.abs(doc.updatedAt.getTime() - doc.createdAt.getTime()) < 2000;
+}
+
+/** Draft questions from the first version of the shop, and what replaced them. */
+const RENAMED_FAQ: Record<string, string> = {
+  "Is this real gold or silver?": "What comes in a nail set?",
+  "How do I keep my jewellery looking new?": "How do I put my nails on and take them off?",
+  "Which bangle size am I?": "Which size am I?",
+};
