@@ -214,6 +214,8 @@ adminOrdersRouter.get(
             cancelledCount: customer.cancelledCount,
             blocked: customer.blocked,
             notes: customer.notes,
+            measurements: customer.measurements ?? [],
+            measurementsAt: customer.measurementsAt ?? null,
           }
         : null,
       links: {
@@ -306,7 +308,7 @@ adminOrdersRouter.put(
   "/:id/items",
   h(async (req, res) => {
     const id = objectId.parse(req.params.id);
-    const b = z.object({ items: z.array(z.object({ variantId: objectId, qty: z.number().int().min(1).max(50) })).min(1).max(30), version: z.number().int().optional() }).parse(req.body);
+    const b = z.object({ items: z.array(z.object({ variantId: objectId, qty: z.number().int().min(1).max(50), itemId: objectId.optional() })).min(1).max(30), version: z.number().int().optional() }).parse(req.body);
     res.json({ order: await editOrderItems(id, b.items, actorOf(req), b.version) });
   }),
 );
@@ -407,7 +409,7 @@ adminOrdersRouter.post(
   h(async (req, res) => {
     const b = z
       .object({
-        items: z.array(z.object({ variantId: objectId, qty: z.number().int().min(1).max(50) })).min(1).max(30),
+        items: z.array(z.object({ variantId: objectId, qty: z.number().int().min(1).max(50), measurements: z.array(z.number()).length(10).nullish() })).min(1).max(30),
         paymentMethod: z.enum(["cod", "bank", "easypaisa", "jazzcash"]),
         couponCode: z.string().trim().max(40).nullish(),
         source: z.enum(["admin", "instagram", "whatsapp", "other"]).default("admin"),

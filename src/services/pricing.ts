@@ -3,14 +3,22 @@ import { City, Coupon, CouponUsage, Product, Variant } from "../models/index.js"
 import { badRequest } from "../lib/errors.js";
 import { getSettings } from "./settings.js";
 import type { PaymentMethod } from "../models/order.js";
+import { cleanMeasurements, lineKey, wantsMeasurements } from "../lib/measurements.js";
+import { isMadeToOrder, slotsLeftToday } from "./making.js";
 
 export interface QuoteInputItem {
   variantId: string;
   qty: number;
   lookId?: string | null;
+  /** Ten widths in mm, only for the "custom" size of a product that accepts measurements. */
+  measurements?: number[] | null;
 }
 
+export type QuoteProblem = null | "sold_out" | "not_enough" | "unavailable" | "slots_full" | "measurements_missing" | "measurements_unwanted";
+
 export interface QuoteLine {
+  /** Identity of the line in the bag: variant, plus measurements when there are any. */
+  key: string;
   productId: string;
   variantId: string;
   sku: string;
@@ -24,7 +32,12 @@ export interface QuoteLine {
   lineTotal: number;
   available: number;
   lookId: string | null;
-  problem: null | "sold_out" | "not_enough" | "unavailable";
+  measurements: number[] | null;
+  madeToOrder: boolean;
+  makingDays: number | null;
+  /** Made to order only: the most units one day takes. null = no limit. */
+  dailyCapacity: number | null;
+  problem: QuoteProblem;
 }
 
 export interface Quote {
@@ -135,27 +148,40 @@ export async function buildQuote(input: {
   const settings = await getSettings();
   const session = input.session ?? null;
 
-  // Merge duplicate lines of the same variant.
+  // Merge duplicate lines of the same variant. Different measurements stay separate lines.
   const merged = new Map<string, QuoteInputItem>();
   for (const it of input.items) {
-    const prev = merged.get(it.variantId);
+    const key = lineKey(it.variantId, it.measurements);
+    const prev = merged.get(key);
     if (prev) prev.qty += it.qty;
-    else merged.set(it.variantId, { ...it });
+    else merged.set(key, { ...it });
   }
 
-  const variantIds = [...merged.keys()];
+  const variantIds = [...new Set([...merged.values()].map((it) => it.variantId))];
   const variants = await Variant.find({ _id: { $in: variantIds } }).session(session).lean();
   const productIds = [...new Set(variants.map((v) => String(v.productId)))];
   const products = await Product.find({ _id: { $in: productIds } }).session(session).lean();
   const pmap = new Map(products.map((p) => [String(p._id), p]));
   const vmap = new Map(variants.map((v) => [String(v._id), v]));
 
-  const lines: QuoteLine[] = [];
+  // Stock is shared by every line of a variant; making slots by every line of a product.
+  const qtyByVariant = new Map<string, number>();
+  const qtyByProduct = new Map<string, number>();
   for (const it of merged.values()) {
+    qtyByVariant.set(it.variantId, (qtyByVariant.get(it.variantId) ?? 0) + it.qty);
+    const v = vmap.get(it.variantId);
+    if (v) qtyByProduct.set(String(v.productId), (qtyByProduct.get(String(v.productId)) ?? 0) + it.qty);
+  }
+  const slotsLeft = new Map<string, number | null>();
+  for (const p of products) if (isMadeToOrder(p)) slotsLeft.set(String(p._id), await slotsLeftToday(p, session));
+
+  const lines: QuoteLine[] = [];
+  for (const [key, it] of merged) {
     const v = vmap.get(it.variantId);
     const p = v ? pmap.get(String(v.productId)) : undefined;
     if (!v || !p) {
       lines.push({
+        key,
         productId: "",
         variantId: it.variantId,
         sku: "",
@@ -169,6 +195,10 @@ export async function buildQuote(input: {
         lineTotal: 0,
         available: 0,
         lookId: it.lookId ?? null,
+        measurements: null,
+        madeToOrder: false,
+        makingDays: null,
+        dailyCapacity: null,
         problem: "unavailable",
       });
       continue;
@@ -176,11 +206,22 @@ export async function buildQuote(input: {
     const visible = p.status === "published" && !v.archived;
     const img =
       p.images.find((im: any) => (im.variantIds ?? []).some((id: any) => String(id) === String(v._id))) ?? p.images[0];
-    let problem: QuoteLine["problem"] = null;
+    const madeToOrder = isMadeToOrder(p);
+    const left = madeToOrder ? (slotsLeft.get(String(p._id)) ?? null) : null;
+    // What this line could be raised to: stock, or today's making slots (20 = the per-line limit).
+    const available = madeToOrder ? (left ?? 20) : v.available;
+    const wanted = madeToOrder ? (qtyByProduct.get(String(p._id)) ?? it.qty) : (qtyByVariant.get(it.variantId) ?? it.qty);
+    const needsMeasurements = wantsMeasurements(p, v);
+    const measurements = it.measurements == null ? null : cleanMeasurements(it.measurements);
+    let problem: QuoteProblem = null;
     if (!visible) problem = "unavailable";
-    else if (v.available <= 0) problem = "sold_out";
-    else if (v.available < it.qty) problem = "not_enough";
+    else if (madeToOrder && left !== null && left < wanted) problem = "slots_full";
+    else if (!madeToOrder && v.available <= 0) problem = "sold_out";
+    else if (!madeToOrder && v.available < wanted) problem = "not_enough";
+    else if (needsMeasurements && !measurements) problem = "measurements_missing";
+    else if (!needsMeasurements && it.measurements != null) problem = "measurements_unwanted";
     lines.push({
+      key,
       productId: String(p._id),
       variantId: String(v._id),
       sku: v.sku,
@@ -192,8 +233,12 @@ export async function buildQuote(input: {
       unitCost: v.unitCost ?? 0,
       qty: it.qty,
       lineTotal: problem === "unavailable" ? 0 : v.price * it.qty,
-      available: visible ? v.available : 0,
+      available: visible ? available : 0,
       lookId: it.lookId ?? null,
+      measurements: needsMeasurements ? measurements : null,
+      madeToOrder,
+      makingDays: madeToOrder ? (p.makingDays ?? null) : null,
+      dailyCapacity: madeToOrder ? (p.dailyCapacity ?? null) : null,
       problem,
     });
   }

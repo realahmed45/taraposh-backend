@@ -5,6 +5,7 @@ import { scoreTokens, searchTokensFor } from "../lib/search.js";
 import { uniqueSlug } from "../lib/slug.js";
 import { adjustStock, type Actor } from "./stock.js";
 import { getSettings } from "./settings.js";
+import { isMadeToOrder, slotsLeftToday } from "./making.js";
 
 const toMapObj = (m: any): Record<string, any> => (m instanceof Map ? Object.fromEntries(m) : m ?? {});
 
@@ -33,7 +34,8 @@ export async function refreshProductDerived(productId: string) {
   ].join(" ");
   p.priceMin = prices.length ? Math.min(...prices) : 0;
   p.priceMax = prices.length ? Math.max(...prices) : 0;
-  p.inStock = variants.some((v) => v.available > 0);
+  // Made to order: available as long as there is something to order, whatever the stock says.
+  p.inStock = isMadeToOrder(p) ? variants.length > 0 : variants.some((v) => v.available > 0);
   p.searchText = text.slice(0, 2000);
   p.searchTokens = searchTokensFor(`${p.title} ${p.material} ${p.plating} ${p.stones} ${p.tags.join(" ")} ${cats.map((c) => c.name).join(" ")} ${Object.values(attrs).flat().join(" ")} ${variants.map((v) => v.sku).join(" ")}`);
   await p.save();
@@ -80,6 +82,10 @@ export interface ProductInput {
   relatedProductIds?: string[];
   seoTitle?: string;
   seoDescription?: string;
+  fulfilment?: "in_stock" | "made_to_order";
+  makingDays?: number | null;
+  dailyCapacity?: number | null;
+  acceptsMeasurements?: boolean;
   variants?: VariantInput[];
   images?: any[];
   video?: any;
@@ -99,6 +105,7 @@ async function optionNameMap() {
 export async function createProduct(input: ProductInput, actor: Actor) {
   const slug = await uniqueSlug(input.slug || input.title, async (s) => !!(await Product.exists({ slug: s })));
   const status = input.status ?? "draft";
+  checkFulfilment(input.fulfilment ?? "in_stock", input.makingDays);
   const product = await Product.create({
     ...input,
     variants: undefined,
@@ -122,12 +129,18 @@ export async function updateProduct(id: string, input: Partial<ProductInput>, ac
   }
   if (rest.status === "published" && p.status !== "published") (rest as any).publishedAt = new Date();
   if (rest.publishAt !== undefined) (rest as any).publishAt = rest.publishAt ? new Date(rest.publishAt) : null;
+  checkFulfilment(rest.fulfilment ?? p.fulfilment, rest.makingDays === undefined ? p.makingDays : rest.makingDays);
   p.set(rest);
   await p.save();
   if (rest.slug && rest.slug !== oldSlug) await addRedirect(`/product/${oldSlug}`, `/product/${rest.slug}`);
   if (variants) await upsertVariants(id, variants, actor);
   await refreshProductDerived(id);
   return getAdminProduct(id);
+}
+
+function checkFulfilment(fulfilment: string, makingDays: number | null | undefined) {
+  if (fulfilment === "made_to_order" && !makingDays)
+    throw badRequest("making_days", "Made-to-order pieces need a making time: how many days until it is ready to ship.");
 }
 
 async function upsertVariants(productId: string, variants: VariantInput[], actor: Actor) {
@@ -509,6 +522,7 @@ export async function getPublicProduct(slug: string, opts: { preview?: boolean }
   }
 
   const reviews = await Review.find({ productId: p._id, status: "approved" }).sort({ createdAt: -1 }).limit(20).lean();
+  const madeToOrder = isMadeToOrder(p);
   const ratingAvg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : null;
 
   return {
@@ -547,14 +561,20 @@ export async function getPublicProduct(slug: string, opts: { preview?: boolean }
         })),
         price: v.price,
         compareAtPrice: v.compareAtPrice,
-        available: v.available > 0,
+        // Made to order is never sold out because of stock.
+        available: madeToOrder || v.available > 0,
         // Low-stock note only when true: exact count shown only when at or under the low-stock level.
-        lowStock: v.available > 0 && v.available <= v.lowStockLevel ? v.available : null,
+        lowStock: !madeToOrder && v.available > 0 && v.available <= v.lowStockLevel ? v.available : null,
       };
     }),
     priceMin: p.priceMin,
     priceMax: p.priceMax,
-    inStock: p.inStock,
+    inStock: madeToOrder ? variants.length > 0 : p.inStock,
+    madeToOrder,
+    makingDays: madeToOrder ? (p.makingDays ?? null) : null,
+    /** Making slots left today. null = no daily limit. The page asks again live, as this can be saved ahead of time. */
+    slotsLeftToday: await slotsLeftToday(p),
+    acceptsMeasurements: !!p.acceptsMeasurements,
     isDemo: p.isDemo,
     related: related.map(publicCard),
     looks: looks.map((l) => ({ slug: l.slug, name: l.name })),
@@ -585,7 +605,7 @@ export async function getPublicLook(slugOrHome: string) {
         if (!p) return null;
         const v =
           (pt.variantId && variants.find((x) => String(x._id) === String(pt.variantId))) ||
-          variants.find((x) => String(x.productId) === String(p._id) && x.available > 0) ||
+          variants.find((x) => String(x.productId) === String(p._id) && (isMadeToOrder(p) || x.available > 0)) ||
           variants.find((x) => String(x.productId) === String(p._id));
         return {
           x: pt.x,
@@ -593,7 +613,7 @@ export async function getPublicLook(slugOrHome: string) {
           product: publicCard(p),
           variantId: v ? String(v._id) : null,
           price: v?.price ?? p.priceMin,
-          available: !!v && v.available > 0,
+          available: !!v && (isMadeToOrder(p) || v.available > 0),
         };
       })
       .filter(Boolean),

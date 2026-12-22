@@ -8,7 +8,9 @@ import { AppError, badRequest, conflict, notFound } from "../lib/errors.js";
 import { newOrderNumber, randomToken } from "../lib/crypto.js";
 import { normalizePkMobile } from "../lib/phone.js";
 import { DAY, HOUR, intoQuietWindow } from "../lib/time.js";
-import { buildQuote, consumeCoupon, releaseCoupon, type QuoteInputItem } from "./pricing.js";
+import { buildQuote, consumeCoupon, releaseCoupon, type QuoteInputItem, type QuoteLine } from "./pricing.js";
+import { hasMeasurements, wantsMeasurements } from "../lib/measurements.js";
+import { isMadeToOrder, makingDayKey, releaseSlots, takeSlots } from "./making.js";
 import { enqueue } from "./queue.js";
 import { getSettings } from "./settings.js";
 import { CUSTOMER, SYSTEM, deductOnDispatch, receiveReturn, release, reserve, type Actor } from "./stock.js";
@@ -89,6 +91,30 @@ function isDupKey(err: any, field?: string) {
   return JSON.stringify(err.keyPattern ?? err.keyValue ?? {}).includes(field) || String(err.message).includes(field);
 }
 
+function slotsFullText(title: string, left: number) {
+  return left > 0
+    ? `${title} has only ${left} making slot${left === 1 ? "" : "s"} left today. Lower the quantity or order the rest tomorrow.`
+    : `Today's making slots for ${title} are taken. Order tomorrow.`;
+}
+
+/** Why a bag line stops the order, in words the customer can act on. */
+function refuseLines(problems: QuoteLine[]): never {
+  const details = { lines: problems.map((l) => ({ key: l.key, variantId: l.variantId, available: l.available, problem: l.problem })) };
+  const first = problems[0]!;
+  const missing = problems.find((l) => l.problem === "measurements_missing");
+  if (missing) throw badRequest("measurements_required", `${missing.title} needs your measurements: ten widths between 5 and 25 mm. Add them on the product page.`, details);
+  const unwanted = problems.find((l) => l.problem === "measurements_unwanted");
+  if (unwanted) throw badRequest("measurements_not_accepted", `${unwanted.title} doesn't take measurements in this size. Remove it from your bag and add it again.`, details);
+  if (problems.every((l) => l.problem === "slots_full")) throw conflict("slots_full", slotsFullText(first.title, first.available), details);
+  throw conflict(
+    "stock_changed",
+    problems.length === 1
+      ? `${first.title} ${first.problem === "not_enough" ? `has only ${first.available} left` : "is sold out"}. Update your bag to continue.`
+      : "Some pieces in your bag have sold out. Update your bag to continue.",
+    details,
+  );
+}
+
 export async function placeOrder(input: PlaceOrderInput, actor: Actor = CUSTOMER) {
   const phone = normalizePkMobile(input.customer.phone);
   if (!phone) throw badRequest("invalid_phone", "Enter a Pakistani mobile number like 0300 1234567.");
@@ -157,22 +183,27 @@ async function placeOrderTx(input: PlaceOrderInput, phone: string, actor: Actor,
       `For orders over Rs ${settings.payments.codMaxOrder.toLocaleString("en-US")}, please choose advance payment.`,
     );
 
-  const problems = quote.lines.filter((l) => l.problem);
-  if (problems.length) {
-    throw conflict(
-      "stock_changed",
-      problems.length === 1
-        ? `${problems[0]!.title} ${problems[0]!.problem === "not_enough" ? `has only ${problems[0]!.available} left` : "is sold out"}. Update your bag to continue.`
-        : "Some pieces in your bag have sold out. Update your bag to continue.",
-      { lines: problems.map((l) => ({ variantId: l.variantId, available: l.available, problem: l.problem })) },
-    );
-  }
+  // An order typed in by staff may come without measurements (taken over WhatsApp):
+  // the customer's saved ones are used when there are any.
+  const staff = actor.kind === "admin";
+  const problems = quote.lines.filter((l) => l.problem && !(staff && l.problem === "measurements_missing"));
+  if (problems.length) refuseLines(problems);
 
   const orderId = new mongoose.Types.ObjectId();
+  const makingDay = makingDayKey();
 
   // Reserve stock with atomic conditional updates. If two people buy the last
   // piece at the same moment, the second update matches nothing (or conflicts and retries).
+  // Made-to-order pieces take a making slot for today instead of stock, the same way.
   for (const line of quote.lines) {
+    if (line.madeToOrder) {
+      if (!(await takeSlots(line.productId, makingDay, line.qty, line.dailyCapacity, session))) {
+        throw conflict("slots_full", slotsFullText(line.title, 0), {
+          lines: [{ key: line.key, variantId: line.variantId, available: 0, problem: "slots_full" }],
+        });
+      }
+      continue;
+    }
     const v = await reserve(line.variantId, line.qty, session, actor, orderId);
     if (!v) {
       throw conflict("stock_changed", `${line.title} has just sold out. Update your bag to continue.`, {
@@ -191,11 +222,21 @@ async function placeOrderTx(input: PlaceOrderInput, phone: string, actor: Actor,
   }
 
   const email = (input.customer.email ?? "").trim().toLowerCase();
+  // The latest measurements are kept on the customer, so they show on later orders.
+  const latest = [...quote.lines].reverse().find((l) => l.measurements)?.measurements ?? null;
+  const saved = latest ? null : ((await Customer.findOne({ phone }).session(session).lean())?.measurements ?? null);
+  const measurementsFor = (l: QuoteLine) => l.measurements ?? (l.problem === "measurements_missing" && hasMeasurements(saved) ? saved : []);
   const customer = await Customer.findOneAndUpdate(
     { phone },
     {
       $setOnInsert: { phone },
-      $set: { name: input.customer.name.trim(), city: quote.city.name, lastOrderAt: new Date(), ...(email ? { email } : {}) },
+      $set: {
+        name: input.customer.name.trim(),
+        city: quote.city.name,
+        lastOrderAt: new Date(),
+        ...(email ? { email } : {}),
+        ...(latest ? { measurements: latest, measurementsAt: new Date() } : {}),
+      },
       $inc: { ordersCount: 1 },
     },
     { upsert: true, returnDocument: "after", session },
@@ -240,6 +281,10 @@ async function placeOrderTx(input: PlaceOrderInput, phone: string, actor: Actor,
           qty: l.qty,
           lineTotal: l.lineTotal,
           lookId: l.lookId,
+          madeToOrder: l.madeToOrder,
+          makingDays: l.makingDays,
+          makingDay: l.madeToOrder ? makingDay : "",
+          measurements: measurementsFor(l),
         })),
         subtotal: quote.subtotal,
         discount: quote.discount,
@@ -415,7 +460,8 @@ async function transitionOrderTx(input: TransitionInput, session: ClientSession)
         set["courier.trackingUrl"] = shipment.trackingUrl;
         set["statusTimes.dispatchedAt"] = now;
         if (!order.statusTimes?.packedAt) set["statusTimes.packedAt"] = now;
-        for (const it of order.items) await deductOnDispatch(it.variantId, it.qty, session, input.actor, order._id);
+        // Made-to-order pieces were never in stock, so there is nothing to deduct.
+        for (const it of order.items) if (!it.madeToOrder) await deductOnDispatch(it.variantId, it.qty, session, input.actor, order._id);
         notify("order_dispatched");
         break;
       }
@@ -447,7 +493,11 @@ async function transitionOrderTx(input: TransitionInput, session: ClientSession)
         set.cancelReason = input.cancelReason ?? "";
         set["callList.added"] = false;
         if (BEFORE_DISPATCH.includes(from)) {
-          for (const it of order.items) await release(it.variantId, it.qty, session, input.actor, order._id);
+          for (const it of order.items) {
+            // Made to order: the making slot goes back to its day. In stock: the piece goes back on sale.
+            if (it.madeToOrder) await releaseSlots(it.productId, it.makingDay, it.qty, session);
+            else await release(it.variantId, it.qty, session, input.actor, order._id);
+          }
         }
         if (order.coupon?.couponId) await releaseCoupon(order.coupon.couponId, order.customer.phone, session);
         if (fromPay === "paid" && !newPay) newPay = "refund_due";
@@ -463,6 +513,8 @@ async function transitionOrderTx(input: TransitionInput, session: ClientSession)
         set["statusTimes.returnedAt"] = now;
         for (let i = 0; i < order.items.length; i++) {
           const it = order.items[i]!;
+          // Made to order: not a stocked piece, so nothing waits to go back on sale.
+          if (it.madeToOrder) continue;
           set[`items.${i}.inspection`] = "pending";
           await receiveReturn(it.variantId, it.qty, session, input.actor, order._id);
         }
@@ -696,7 +748,7 @@ async function recalcOrderTotals(
  */
 export async function editOrderItems(
   orderId: string,
-  items: { variantId: string; qty: number }[],
+  items: { variantId: string; qty: number; itemId?: string }[],
   actor: Actor,
   expectVersion?: number,
 ) {
@@ -709,50 +761,75 @@ export async function editOrderItems(
     if (expectVersion != null && expectVersion !== order.version)
       throw conflict("order_changed", "This order was just changed. Refresh and try again.");
 
-    const oldQty = new Map<string, number>();
-    for (const it of order.items) oldQty.set(String(it.variantId), (oldQty.get(String(it.variantId)) ?? 0) + it.qty);
-    const newQty = new Map<string, number>();
+    // Each new line is matched to an existing item: by item id when given (needed when
+    // two items share a variant but carry different measurements), else by variant.
+    const { Product } = await import("../models/index.js");
+    const used = new Set<string>();
+    const kept: { prev: any; qty: number }[] = [];
+    const added = new Map<string, number>();
     for (const it of items) {
       if (!Number.isInteger(it.qty) || it.qty < 1) throw badRequest("invalid_qty", "Quantities must be at least 1.");
-      newQty.set(it.variantId, (newQty.get(it.variantId) ?? 0) + it.qty);
+      const prev =
+        order.items.find((i: any) => it.itemId && String(i._id) === it.itemId && String(i.variantId) === it.variantId) ??
+        (it.itemId ? undefined : order.items.find((i: any) => String(i.variantId) === it.variantId && !used.has(String(i._id))));
+      if (prev && !used.has(String(prev._id))) {
+        used.add(String(prev._id));
+        kept.push({ prev, qty: it.qty });
+      } else {
+        const same = kept.find((k) => String(k.prev.variantId) === it.variantId);
+        if (same) same.qty += it.qty;
+        else added.set(it.variantId, (added.get(it.variantId) ?? 0) + it.qty);
+      }
     }
 
-    // Adjust reservations by the difference only.
-    const all = new Set([...oldQty.keys(), ...newQty.keys()]);
-    for (const vid of all) {
-      const diff = (newQty.get(vid) ?? 0) - (oldQty.get(vid) ?? 0);
+    // Stocked pieces: adjust reservations by the difference only.
+    // Made-to-order pieces: adjust the making slots of the item's own day instead.
+    const stockDiff = new Map<string, number>();
+    const bump = (vid: string, n: number) => stockDiff.set(vid, (stockDiff.get(vid) ?? 0) + n);
+    for (const i of order.items) {
+      const k = kept.find((x) => x.prev === i);
+      const diff = (k?.qty ?? 0) - i.qty;
+      if (!i.madeToOrder) bump(String(i.variantId), diff);
+      else if (diff > 0) await takeSlots(i.productId, i.makingDay || makingDayKey(), diff, null, session);
+      else if (diff < 0) await releaseSlots(i.productId, i.makingDay, -diff, session);
+    }
+
+    // Keep existing snapshots (price at time of order) for unchanged items; snapshot new ones now.
+    const newItems: any[] = kept.map(({ prev, qty }) => ({ ...prev.toObject(), qty, lineTotal: prev.unitPrice * qty }));
+    const today = makingDayKey();
+    for (const [vid, qty] of added) {
+      const v = await Variant.findById(vid).session(session).lean();
+      const p = v ? await Product.findById(v.productId).session(session).lean() : null;
+      if (!v || !p) throw badRequest("invalid_item", "One of those pieces no longer exists.");
+      const madeToOrder = isMadeToOrder(p);
+      if (!madeToOrder) bump(vid, qty);
+      else if (!(await takeSlots(p._id, today, qty, p.dailyCapacity ?? null, session)))
+        throw conflict("slots_full", `Today's making slots for ${p.title} are taken. Raise its daily limit or add it tomorrow.`);
+      const saved = wantsMeasurements(p, v) ? (await Customer.findById(order.customerId).session(session).lean())?.measurements : null;
+      newItems.push({
+        productId: p._id,
+        variantId: v._id,
+        sku: v.sku,
+        title: p.title,
+        variantLabel: v.label,
+        image: p.images[0]?.url ?? "",
+        slug: p.slug,
+        unitPrice: v.price,
+        unitCost: v.unitCost ?? 0,
+        qty,
+        lineTotal: v.price * qty,
+        madeToOrder,
+        makingDays: madeToOrder ? (p.makingDays ?? null) : null,
+        makingDay: madeToOrder ? today : "",
+        measurements: hasMeasurements(saved) ? saved : [],
+      });
+    }
+    for (const [vid, diff] of stockDiff) {
       if (diff > 0) {
         const v = await reserve(vid, diff, session, actor, order._id);
         if (!v) throw conflict("not_enough_stock", "Not enough stock for that change.");
       } else if (diff < 0) {
         await release(vid, -diff, session, actor, order._id, "order_edited");
-      }
-    }
-
-    // Keep existing snapshots (price at time of order) for unchanged variants; snapshot new ones now.
-    const { Product } = await import("../models/index.js");
-    const newItems: any[] = [];
-    for (const [vid, qty] of newQty) {
-      const prev = order.items.find((i: any) => String(i.variantId) === vid);
-      if (prev) {
-        newItems.push({ ...prev.toObject(), qty, lineTotal: prev.unitPrice * qty });
-      } else {
-        const v = await Variant.findById(vid).session(session).lean();
-        const p = v ? await Product.findById(v.productId).session(session).lean() : null;
-        if (!v || !p) throw badRequest("invalid_item", "One of those pieces no longer exists.");
-        newItems.push({
-          productId: p._id,
-          variantId: v._id,
-          sku: v.sku,
-          title: p.title,
-          variantLabel: v.label,
-          image: p.images[0]?.url ?? "",
-          slug: p.slug,
-          unitPrice: v.price,
-          unitCost: v.unitCost ?? 0,
-          qty,
-          lineTotal: v.price * qty,
-        });
       }
     }
     const set: Record<string, unknown> = { items: newItems };

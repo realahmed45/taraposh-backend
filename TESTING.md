@@ -33,6 +33,8 @@ Tests run against a real MongoDB replica set started in memory (downloaded once 
 | 18 | A worker crash mid-job loses nothing and sends nothing twice | `tests/journeys.test.ts` |
 | 19 | Full journey: ad link → product → checkout → confirm → pack → dispatch → delivered → review request | `tests/journeys.test.ts` (through the HTTP API) |
 | 20 | Full journey: refused parcel → returned → inspected → back in stock | `tests/journeys.test.ts` |
+| 23 | Made-to-order products never show sold out from stock, but respect daily capacity (two simultaneous orders for the last slot: one succeeds) | `tests/made-to-order.test.ts` |
+| 24 | Saved measurements reach the order, the packing-slip data and the owner's email; missing or invalid measurements are refused | `tests/made-to-order.test.ts` |
 
 `tests/misc.test.ts` adds: spelling-tolerant search (jhumka / jhumki / earings), listing filters, backup → wipe → restore, the daily summary, the "send test emails" button (every email has a plain-text version), WhatsApp webhook signatures and duplicates, Conversions API hashing, the product feed, private payment screenshots, CSV import preview, and stock history.
 

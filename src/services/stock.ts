@@ -62,7 +62,9 @@ async function log(
  */
 async function syncInStock(v: any, session?: ClientSession) {
   const any = v.available > 0 || !!(await Variant.exists({ productId: v.productId, archived: false, available: { $gt: 0 } }).session(session ?? null));
-  await Product.updateOne({ _id: v.productId, inStock: !any }, { $set: { inStock: any } }, { session });
+  // Made-to-order products are always available: stock never switches them off.
+  const filter = any ? { _id: v.productId, inStock: false } : { _id: v.productId, inStock: true, fulfilment: { $ne: "made_to_order" } };
+  await Product.updateOne(filter, { $set: { inStock: any } }, { session });
 }
 
 /** Reserve stock for an order. Atomic: fails if fewer than qty are available. */

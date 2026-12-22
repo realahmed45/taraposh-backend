@@ -40,6 +40,13 @@ const orderItemSchema = new Schema(
     qty: { type: Number, required: true, min: 1 },
     lineTotal: { type: Number, required: true },
     lookId: { type: Schema.Types.ObjectId, default: null },
+    /** Snapshot: made after ordering, so this item never touched stock. */
+    madeToOrder: { type: Boolean, default: false },
+    makingDays: { type: Number, default: null },
+    /** Karachi day (YYYY-MM-DD) whose making slots this item uses. */
+    makingDay: { type: String, default: "" },
+    /** Snapshot of the customer's ten measurements in mm (empty = none). See lib/measurements.ts. */
+    measurements: { type: [Number], default: [] },
     /** Pack flow: ticked by the packer. */
     packed: { type: Boolean, default: false },
     /** Return inspection: pending | restocked | written_off */
@@ -194,6 +201,9 @@ const customerSchema = new Schema(
       whatsapp: { type: Boolean, default: false },
     },
     lastOrderAt: Date,
+    /** Latest measurements this customer sent with an order (empty = none). */
+    measurements: { type: [Number], default: [] },
+    measurementsAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

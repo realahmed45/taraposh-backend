@@ -21,6 +21,7 @@ import {
   Review,
   Variant,
 } from "../models/index.js";
+import { getPublicBanner } from "../services/banner.js";
 import { getPublicLook, getPublicProduct, listProducts, publicCard, suggest } from "../services/catalog.js";
 import { processAndStoreImage, MAX_UPLOAD_BYTES } from "../services/images.js";
 import {
@@ -32,6 +33,7 @@ import {
   requestExchange,
   submitAdvancePayment,
 } from "../services/orders.js";
+import { isMadeToOrder, slotsLeftToday } from "../services/making.js";
 import { buildQuote } from "../services/pricing.js";
 import { getSettings } from "../services/settings.js";
 import { trackEvent } from "../services/tracking.js";
@@ -227,6 +229,26 @@ publicRouter.get(
   }),
 );
 
+/** The home banner: picture layers and up to four featured sets. */
+publicRouter.get(
+  "/banner",
+  h(async (_req, res) => {
+    res.set("cache-control", "public, max-age=60");
+    res.json(await getPublicBanner());
+  }),
+);
+
+/** Live making slots for a made-to-order piece (product pages are saved ahead of time, this is not). */
+publicRouter.get(
+  "/products/:slug/making",
+  h(async (req, res) => {
+    const p = await Product.findOne({ slug: String(req.params.slug), status: "published" }).select("fulfilment makingDays dailyCapacity").lean();
+    if (!p) throw notFound("That piece doesn't exist or isn't available any more.");
+    res.set("cache-control", "no-store");
+    res.json({ madeToOrder: isMadeToOrder(p), makingDays: p.makingDays ?? null, slotsLeftToday: await slotsLeftToday(p) });
+  }),
+);
+
 publicRouter.get(
   "/looks/:slug",
   h(async (req, res) => {
@@ -277,7 +299,8 @@ publicRouter.get(
           `<g:item_group_id>${p._id}</g:item_group_id>`,
           `<g:title>${esc(title)}</g:title>`,
           `<g:description>${esc(desc)}</g:description>`,
-          `<g:availability>${v.available > 0 ? "in stock" : "out of stock"}</g:availability>`,
+          // Made-to-order pieces are made after the order, so stock never makes them unavailable.
+          `<g:availability>${p.fulfilment === "made_to_order" || v.available > 0 ? "in stock" : "out of stock"}</g:availability>`,
           `<g:condition>new</g:condition>`,
           v.compareAtPrice
             ? `<g:price>${v.compareAtPrice}.00 PKR</g:price><g:sale_price>${v.price}.00 PKR</g:sale_price>`
@@ -303,10 +326,14 @@ publicRouter.get(
 
 /* ----------------------------- Bag & checkout ----------------------------- */
 
-const itemsSchema = z
-  .array(z.object({ variantId: objectId, qty: z.number().int().min(1).max(20), lookId: objectId.nullish() }))
-  .min(1)
-  .max(30);
+/** measurements: ten widths in mm. The values are checked by the quote, against the product. */
+const itemSchema = z.object({
+  variantId: objectId,
+  qty: z.number().int().min(1).max(20),
+  lookId: objectId.nullish(),
+  measurements: z.array(z.number(), "Measurements must be ten numbers.").length(10, "Measurements must be ten numbers.").nullish(),
+});
+const itemsSchema = z.array(itemSchema).min(1).max(30);
 
 /** Re-checks price and stock on the server. The bag never trusts the browser's numbers. */
 publicRouter.post(
@@ -315,7 +342,7 @@ publicRouter.post(
   h(async (req, res) => {
     const body = z
       .object({
-        items: z.array(z.object({ variantId: objectId, qty: z.number().int().min(1).max(20), lookId: objectId.nullish() })).max(30),
+        items: z.array(itemSchema).max(30),
         couponCode: z.string().trim().max(40).nullish(),
         cityId: objectId.nullish(),
         paymentMethod: z.enum(["cod", "bank", "easypaisa", "jazzcash"]).nullish(),
@@ -403,7 +430,7 @@ publicRouter.post(
       total: order.total,
       paymentMethod: order.paymentMethod,
       purchaseEventId: order.purchaseEventId,
-      items: order.items.map((i: any) => ({ variantId: String(i.variantId), qty: i.qty, unitPrice: i.unitPrice, title: i.title })),
+      items: order.items.map((i: any) => ({ variantId: String(i.variantId), qty: i.qty, unitPrice: i.unitPrice, title: i.title, madeToOrder: !!i.madeToOrder, makingDays: i.makingDays ?? null })),
       duplicate,
     });
   }),
@@ -442,7 +469,7 @@ export function publicOrderView(order: any, full: boolean) {
     createdAt: order.createdAt,
     statusTimes: order.statusTimes ?? {},
     courier: order.courier?.trackingNumber ? order.courier : null,
-    items: order.items.map((i: any) => ({ id: String(i._id), title: i.title, variantLabel: i.variantLabel, qty: i.qty, image: i.image, slug: i.slug, lineTotal: i.lineTotal, variantId: String(i.variantId) })),
+    items: order.items.map((i: any) => ({ id: String(i._id), title: i.title, variantLabel: i.variantLabel, qty: i.qty, image: i.image, slug: i.slug, lineTotal: i.lineTotal, variantId: String(i.variantId), madeToOrder: !!i.madeToOrder, makingDays: i.makingDays ?? null, measurements: full && i.measurements?.length ? i.measurements : undefined })),
     subtotal: order.subtotal,
     discount: order.discount,
     advanceDiscount: order.advanceDiscount,
@@ -572,7 +599,7 @@ publicRouter.get(
     const id = orderFromToken(String(req.params.token));
     const order = await Order.findById(id).lean();
     if (!order) throw notFound();
-    res.json({ items: order.items.map((i: any) => ({ variantId: String(i.variantId), qty: i.qty })) });
+    res.json({ items: order.items.map((i: any) => ({ variantId: String(i.variantId), qty: i.qty, ...(i.measurements?.length ? { measurements: i.measurements } : {}) })) });
   }),
 );
 

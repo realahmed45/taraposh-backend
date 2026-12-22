@@ -82,6 +82,10 @@ const productSchema = z.object({
   seoDescription: z.string().max(170).optional(),
   images: z.array(imageSchema).max(30).optional(),
   video: imageSchema.nullish(),
+  fulfilment: z.enum(["in_stock", "made_to_order"]).optional(),
+  makingDays: z.number().int("Making time is in whole days.").min(1, "Making time must be at least 1 day.").max(120).nullish(),
+  dailyCapacity: z.number().int().min(1, "The daily limit must be at least 1. Leave it empty for no limit.").max(1000).nullish(),
+  acceptsMeasurements: z.boolean().optional(),
   variants: z.array(variantSchema).max(100).optional(),
 });
 
@@ -121,6 +125,7 @@ adminCatalogRouter.get(
           variants: vs.length,
           available: vs.reduce((s, v) => s + v.available, 0),
           reserved: vs.reduce((s, v) => s + v.reserved, 0),
+          fulfilment: p.fulfilment ?? "in_stock",
           isDemo: p.isDemo,
           updatedAt: p.updatedAt,
         };
@@ -246,8 +251,12 @@ adminCatalogRouter.post(
 adminCatalogRouter.get(
   "/stock",
   h(async (req, res) => {
-    const q = z.object({ q: z.string().trim().max(80).optional(), low: z.enum(["1"]).optional() }).parse(req.query);
+    const q = z.object({ q: z.string().trim().max(80).optional(), low: z.enum(["1"]).optional(), stocked: z.enum(["1"]).optional() }).parse(req.query);
+    // Made-to-order pieces have no stock to count: stocked=1 (the stock screen) and low=1 leave them out.
+    // The piece picker for orders asks without it, so they can still be added to an order.
+    const made = await Product.find({ fulfilment: "made_to_order" }).select("_id").lean();
     const filter: any = { archived: false };
+    if (q.stocked || q.low) filter.productId = { $nin: made.map((p) => p._id) };
     if (q.low) filter.$expr = { $lte: ["$available", "$lowStockLevel"] };
     if (q.q) {
       const re = q.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -274,6 +283,7 @@ adminCatalogRouter.get(
           awaitingInspection: v.awaitingInspection,
           lowStockLevel: v.lowStockLevel,
           unitCost: v.unitCost,
+          madeToOrder: made.some((m) => String(m._id) === String(v.productId)),
           low: v.available <= v.lowStockLevel,
         };
       }),

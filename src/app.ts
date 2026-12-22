@@ -7,6 +7,7 @@ import { env, isProd } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/errors.js";
 import { sanitizeBody } from "./middleware/sanitize.js";
 import { adminAuthRouter } from "./routes/admin/auth.js";
+import { adminBannerRouter } from "./routes/admin/banner.js";
 import { adminCatalogRouter } from "./routes/admin/catalog.js";
 import { adminManageRouter } from "./routes/admin/manage.js";
 import { adminOrdersRouter } from "./routes/admin/orders.js";
@@ -71,6 +72,7 @@ export function createApp() {
   app.use("/api/admin/auth", adminAuthRouter);
   app.use("/api/admin/orders", adminOrdersRouter);
   app.use("/api/admin/catalog", adminCatalogRouter);
+  app.use("/api/admin/banner", adminBannerRouter);
   app.use("/api/admin", adminManageRouter);
 
   // The dev outbox is not even loaded in production.

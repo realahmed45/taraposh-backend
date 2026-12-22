@@ -98,6 +98,17 @@ const productSchema = new Schema(
     priceMin: { type: Number, default: 0, index: true },
     priceMax: { type: Number, default: 0 },
     inStock: { type: Boolean, default: false, index: true },
+    /**
+     * in_stock: sold from counted stock. made_to_order: made after the order,
+     * so stock is never checked, reserved or deducted.
+     */
+    fulfilment: { type: String, enum: ["in_stock", "made_to_order"], default: "in_stock" },
+    /** Made to order: whole days from order to ready to ship. */
+    makingDays: { type: Number, default: null, min: 1 },
+    /** Made to order: most units taken in one Karachi day. null = no limit. */
+    dailyCapacity: { type: Number, default: null, min: 1 },
+    /** The "custom" size option asks the customer for their measurements. */
+    acceptsMeasurements: { type: Boolean, default: false },
     searchText: { type: String, default: "" },
     searchTokens: { type: [String], default: [], index: true },
   },
@@ -138,6 +149,19 @@ const variantSchema = new Schema(
 );
 export const Variant: mongoose.Model<any> = mongoose.model("Variant", variantSchema);
 export type VariantDoc = InferSchemaType<typeof variantSchema> & { _id: mongoose.Types.ObjectId };
+
+/**
+ * Made-to-order units taken per product per Karachi day. One document per
+ * (product, day), changed only by conditional updates inside the order
+ * transaction, so two orders cannot both take the last slot.
+ */
+const makingDaySchema = new Schema({
+  productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+  day: { type: String, required: true }, // YYYY-MM-DD Karachi
+  used: { type: Number, default: 0, min: 0 },
+});
+makingDaySchema.index({ productId: 1, day: 1 }, { unique: true });
+export const MakingDay: mongoose.Model<any> = mongoose.model("MakingDay", makingDaySchema);
 
 const stockMovementSchema = new Schema(
   {

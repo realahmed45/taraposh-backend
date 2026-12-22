@@ -12,8 +12,11 @@ export async function seedBase() {
   for (const [i, a] of ATTRIBUTES.entries()) {
     await Attribute.updateOne({ key: a.key }, { $setOnInsert: { key: a.key, name: a.name, filterable: a.filterable, variantAxis: a.variantAxis, order: i } }, { upsert: true });
     for (const [j, o] of a.options.entries()) {
-      const [name, swatch] = Array.isArray(o) ? o : [o, ""];
-      await Option.updateOne({ attribute: a.key, slug: slugify(name as string) }, { $setOnInsert: { attribute: a.key, name, slug: slugify(name as string), swatch, order: j } }, { upsert: true });
+      // An option is a name, [name, swatch], or { name, slug } when the slug is fixed by the code.
+      const fixed = typeof o === "object" && !Array.isArray(o) ? (o as { name: string; slug: string }) : null;
+      const [name, swatch] = fixed ? [fixed.name, ""] : Array.isArray(o) ? o : [o, ""];
+      const slug = fixed ? fixed.slug : slugify(name as string);
+      await Option.updateOne({ attribute: a.key, slug }, { $setOnInsert: { attribute: a.key, name, slug, swatch, order: j } }, { upsert: true });
     }
   }
   for (const [i, name] of CATEGORIES.entries()) {

@@ -16,6 +16,7 @@ export const CITIES: [string, string, number][] = [
   ["Gwadar", "Balochistan", 20], ["Narowal", "Punjab", 20], ["Pakpattan", "Punjab", 20], ["Layyah", "Punjab", 20], ["Lodhran", "Punjab", 20],
 ];
 
+// The size option with slug "custom" is the "Send my measurements" choice (see lib/measurements.ts).
 export const ATTRIBUTES = [
   { key: "shape", name: "Shape", filterable: true, variantAxis: true, options: ["Almond", "Coffin", "Stiletto", "Square", "Oval"] },
   { key: "length", name: "Length", filterable: true, variantAxis: true, options: ["Short", "Medium", "Long"] },
@@ -23,7 +24,7 @@ export const ATTRIBUTES = [
   { key: "occasion", name: "Occasion", filterable: true, variantAxis: false, options: ["Everyday", "Eid", "Mehndi", "Barat", "Office"] },
   { key: "colour", name: "Colour", filterable: true, variantAxis: true, options: [["Gold", "#C8963E"], ["Silver", "#C9CED8"], ["Rose gold", "#C98A7A"], ["Green", "#2F6B4F"], ["Red", "#A32035"], ["Maroon", "#6B1E2E"], ["Pink", "#D98AA6"], ["Blue", "#27477A"], ["White / pearl", "#F4F1EA"], ["Black", "#1B1B1F"], ["Multi", ""]] },
   { key: "plating", name: "Plating", filterable: true, variantAxis: false, options: ["Gold plated", "Silver plated", "Rose gold plated", "Antique finish", "Rhodium plated"] },
-  { key: "size", name: "Size", filterable: false, variantAxis: true, options: ["XS", "S", "M", "L", "2.2", "2.4", "2.6", "2.8", "Ring 6", "Ring 7", "Ring 8", "Ring 9", "Adjustable", "One size"] },
+  { key: "size", name: "Size", filterable: false, variantAxis: true, options: ["XS", "S", "M", "L", "2.2", "2.4", "2.6", "2.8", "Ring 6", "Ring 7", "Ring 8", "Ring 9", "Adjustable", "One size", { name: "Custom fit", slug: "custom" }] },
 ] as const;
 
 export const CATEGORIES = ["Press-on nails", "Earrings", "Necklaces", "Bangles", "Rings", "Sets", "Tikka & Matha Patti"];

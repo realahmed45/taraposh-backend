@@ -1,15 +1,17 @@
-import { AdSpend, Job, Message, Order, StockMovement, Variant } from "../models/index.js";
+import { AdSpend, Job, Message, Order, Product, StockMovement, Variant } from "../models/index.js";
 import { pkDateKey } from "../lib/time.js";
 import { getSettings } from "./settings.js";
 
 /** "What needs you now" + headline numbers for the admin home. */
 export async function dashboard(from: Date, to: Date) {
+  // Made-to-order pieces have no stock, so they are never "low".
+  const madeToOrder = (await Product.find({ fulfilment: "made_to_order" }).select("_id").lean()).map((p) => p._id);
   const [toPack, paymentsToCheck, toCall, returnsToInspect, lowStock, failedJobs, manualMessages, refundsDue, exchangeRequests] = await Promise.all([
     Order.countDocuments({ orderStatus: { $in: ["confirmed", "packed"] } }),
     Order.countDocuments({ paymentStatus: "awaiting_verification", orderStatus: "pending_confirmation", "payment.submittedAt": { $ne: null } }),
     Order.countDocuments({ orderStatus: "pending_confirmation", "callList.added": true }),
     Order.countDocuments({ orderStatus: "returned", "items.inspection": "pending" }),
-    Variant.countDocuments({ archived: false, $expr: { $lte: ["$available", "$lowStockLevel"] } }),
+    Variant.countDocuments({ archived: false, productId: { $nin: madeToOrder }, $expr: { $lte: ["$available", "$lowStockLevel"] } }),
     Job.countDocuments({ status: "failed" }),
     Message.countDocuments({ status: "manual_pending" }),
     Order.countDocuments({ paymentStatus: "refund_due" }),

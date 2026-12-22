@@ -5,6 +5,7 @@
  */
 import { env } from "../config/env.js";
 import type { EmailContent } from "../emails/Layout.js";
+import { formatMeasurements } from "../lib/measurements.js";
 import { formatRs } from "../lib/money.js";
 import { formatPkMobile } from "../lib/phone.js";
 import { adminOrderLink, orderLink, reviewLink, signLink } from "../lib/signed-links.js";
@@ -51,10 +52,17 @@ function firstName(name: string) {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
+const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+
+/** Longest making time among the made-to-order items of an order. 0 = everything is ready stock. */
+function makingDaysOf(order: any): number {
+  return Math.max(0, ...order.items.filter((i: any) => i.madeToOrder).map((i: any) => i.makingDays ?? 0));
+}
+
 function lines(order: any) {
   return order.items.map((i: any) => ({
     title: i.title,
-    variant: i.variantLabel || undefined,
+    variant: [i.variantLabel, i.madeToOrder && i.makingDays ? `Made to order, ready to ship in ${days(i.makingDays)}` : ""].filter(Boolean).join(" · ") || undefined,
     qty: i.qty,
     amount: formatRs(i.lineTotal),
   }));
@@ -82,6 +90,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
   const cod = order.paymentMethod === "cod";
   const t = token(order);
   const whatsapp = settings.business?.whatsapp ? formatPkMobile(settings.business.whatsapp) : "";
+  // Made-to-order pieces are made first: never promise "packing now" for them.
+  const making = makingDaysOf(order);
   const helpLine = whatsapp ? `Questions? WhatsApp us on ${whatsapp}.` : "Questions? Just reply to this message.";
 
   switch (event) {
@@ -177,11 +187,13 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
         template: "order_confirmed",
         subject: `Confirmed: order ${num}`,
         email: {
-          preview: "We're packing it now.",
-          heading: "Confirmed. We're packing it now.",
+          preview: making ? "We're making it now." : "We're packing it now.",
+          heading: making ? "Confirmed. We're making it now." : "Confirmed. We're packing it now.",
           intro: [
             `Thank you, ${name}. Order ${num} is confirmed.`,
-            `Next: we pack it with care and hand it to the courier. You'll get the tracking number the moment it leaves. Please keep ${total} ready for the rider.`,
+            making
+              ? `Next: we make your order (ready to ship in ${days(making)}), then hand it to the courier. You'll get the tracking number the moment it leaves. Please keep ${total} ready for the rider.`
+              : `Next: we pack it with care and hand it to the courier. You'll get the tracking number the moment it leaves. Please keep ${total} ready for the rider.`,
           ],
           button: { label: "Track my order", url: link },
           stage: 1,
@@ -190,7 +202,7 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           totals: totals(order),
         },
         wa: { template: "ds_order_confirmed", params: [name, num, total], buttonParam: t },
-        waText: `Shukriya ${name}! Order ${num} is confirmed and being packed. Please keep ${total} ready for the rider. Track: ${link}`,
+        waText: `Shukriya ${name}! Order ${num} is confirmed and ${making ? `being made (ready to ship in ${days(making)})` : "being packed"}. Please keep ${total} ready for the rider. Track: ${link}`,
       };
     case "payment_submitted":
       return {
@@ -211,11 +223,13 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
         template: "payment_received",
         subject: `Payment received: order ${num} is confirmed`,
         email: {
-          preview: "Confirmed and being packed.",
+          preview: making ? "Confirmed and being made." : "Confirmed and being packed.",
           heading: "Payment received. Confirmed.",
           intro: [
             `Thank you, ${name}. We've received ${total} for order ${num}.`,
-            "Next: we pack it and hand it to the courier. You'll get the tracking number the moment it leaves. Nothing to pay at the door.",
+            making
+              ? `Next: we make your order (ready to ship in ${days(making)}), then hand it to the courier. You'll get the tracking number the moment it leaves. Nothing to pay at the door.`
+              : "Next: we pack it and hand it to the courier. You'll get the tracking number the moment it leaves. Nothing to pay at the door.",
           ],
           button: { label: "Track my order", url: link },
           stage: 1,
@@ -224,7 +238,7 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           totals: totals(order),
         },
         wa: { template: "ds_payment_received", params: [name, total, num], buttonParam: t },
-        waText: `Shukriya ${name}! We've received ${total} for order ${num}. It's confirmed and being packed. Track: ${link}`,
+        waText: `Shukriya ${name}! We've received ${total} for order ${num}. It's confirmed and ${making ? `being made (ready to ship in ${days(making)})` : "being packed"}. Track: ${link}`,
       };
     case "payment_rejected":
       return {
@@ -442,7 +456,13 @@ function orderAlert(kind: string, title: string, order: any, extra: string[] = [
       ["Total", formatRs(order.total)],
       ["Payment", pay],
     ],
-    lines: lines(order),
+    // The owner's copy carries what is needed to make and pack: measurements and making time.
+    lines: order.items.map((i: any) => ({
+      title: i.title,
+      variant: [i.variantLabel, i.madeToOrder ? `Made to order${i.makingDays ? `, ${days(i.makingDays)}` : ""}` : "", formatMeasurements(i.measurements)].filter(Boolean).join(" · ") || undefined,
+      qty: i.qty,
+      amount: formatRs(i.lineTotal),
+    })),
     button: { label: "Open order", url },
     orderNumber: order.number,
   };

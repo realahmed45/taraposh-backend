@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 import sharp from "sharp";
 import type { Router } from "express";
+import { adminBannerRouter } from "../src/routes/admin/banner.js";
 import { adminCatalogRouter } from "../src/routes/admin/catalog.js";
 import { adminManageRouter } from "../src/routes/admin/manage.js";
 import { adminOrdersRouter } from "../src/routes/admin/orders.js";
@@ -28,6 +29,7 @@ function routesOf(router: Router, prefix: string): [string, string][] {
 const ALL_ADMIN_ROUTES = [
   ...routesOf(adminOrdersRouter, "/api/admin/orders"),
   ...routesOf(adminCatalogRouter, "/api/admin/catalog"),
+  ...routesOf(adminBannerRouter, "/api/admin/banner"),
   ...routesOf(adminManageRouter, "/api/admin"),
   ["GET", "/api/admin/auth/me"],
   ["POST", "/api/admin/auth/logout-all"],

@@ -114,5 +114,65 @@ Meta charges per template message. Check current Pakistan rates before switching
 - [ ] Admin → Content → Pages: every policy page is a **draft with `[brackets]`** where your decision is needed. Read and edit each one. They are not legal advice.
 - [ ] Admin → Cities: check delivery fees and days.
 - [ ] Add real products with real photos, then run `npm run remove:demo`.
+- [ ] Admin → Banner: upload your own sky, woman and hand pictures and publish (section 11). Until then the home page shows a placeholder drawing.
 - [ ] Place one real order yourself, from a phone, and follow it to delivered.
 - [ ] Send the test emails and check them in Gmail on a phone.
+
+## 11. Home banner photographs
+
+The banner at the top of the home page is built from separate pictures that sit on top of each other and move slightly apart, which gives it depth. Until you publish your own, the shop draws a placeholder (a drawn woman and hands, labelled "Placeholder drawing"). You upload and arrange everything in **Admin → Banner**.
+
+Use only your own photographs or pictures you generated yourself. Never stock photos of people, celebrities or another brand's images.
+
+### The one rule that makes it work
+
+Every picture is exported from the **same canvas: portrait 4:5, 1440 × 1800 px**. Do not crop or trim the cut-outs; keep the empty see-through space around them. That way the woman, the hands and the dots line up by themselves.
+
+### The pictures
+
+| Layer | What is in it | Background | File type | Name it |
+|---|---|---|---|---|
+| Sky | Deep night sky only. No person. Dark navy close to `#14213A`, a little lighter towards the upper right. Keep it calm: the points of light are added by the site. | Fills the whole canvas | JPG | `banner-sky.jpg` |
+| Woman | Head, neck and shoulders in profile, **without her hands**. | See-through (cut out) | PNG or WebP with transparency | `banner-woman.png` |
+| Hand, one per featured set (up to 4) | Both hands and forearms wearing that set, all ten nails visible. | See-through (cut out) | PNG or WebP with transparency | `banner-hand-1-<set-name>.png`, `banner-hand-2-<set-name>.png` … |
+
+The file names are only for you to keep order: the shop renames files when you upload them. JPG cannot be see-through, so never use it for the woman or the hands. Each file must be under 15 MB.
+
+### Framing (on the 1440 × 1800 canvas)
+
+- **Woman:** in profile, **facing right** (on a computer the words appear to her right). Top of her head about a quarter of the way down. Shoulders run off the bottom edge. Keep her in the left and middle of the canvas.
+- **Hands:** raised towards her chin and cheek, fingers pointing up, forearms entering from the **bottom edge** so they never look cut off. Every nail facing the camera.
+- **Keep the nails inside the safe area:** at least 300 px away from the right edge and 400 px above the bottom edge. On phones the bottom of the picture fades into the words; on computers the right side does.
+- **Keep everything important 80 px away from every edge.** The layers are shown very slightly enlarged so that the movement never shows an edge.
+- **Keep the top right corner empty** (about 500 × 200 px): the arrows for changing sets sit there.
+
+### Light
+
+One soft light from **camera right** (the side she faces), slightly above her eye line, so her face and the nails are lit and the back of her head falls into shadow. Use exactly the same light for the woman and for every hand picture. No hard shadows and no coloured light. Shoot against a plain dark background: it makes the cut-out edges clean against the night sky.
+
+### How to shoot it simply
+
+1. Put the camera on a tripod and do not move it or zoom between pictures.
+2. Photograph her with her hands down, out of the picture. This becomes the **woman** layer.
+3. Without moving her head, she raises her hands wearing the first set. Photograph. Change the set, same pose, photograph again, for each featured set.
+4. On a computer, place every photograph on the same 1440 × 1800 canvas in the same position. Cut out the woman from picture 2. From each of the other pictures cut out **only the hands and forearms**. Export each layer at the full canvas size.
+
+### Sizes for phones, tablets and computers
+
+You upload **one** file per layer at 1440 × 1800. You do not make smaller copies yourself.
+
+| Screen | The picture is shown at | What is sent |
+|---|---|---|
+| Phone, 360 wide | 360 × 450 | 720 to 1280 px wide, depending on the phone's screen |
+| Tablet, 768 wide | 384 × 480 | 480 to 960 px wide |
+| Computer, 1440 wide | up to 688 × 860 | 720 to 1600 px wide |
+
+With Cloudinary switched on (section 6) each visitor automatically gets the right size in the smallest format their browser understands (AVIF or WebP, with JPG or PNG for old browsers). Without Cloudinary the single stored WebP file is sent to everyone, which works but is heavier on phones, so switch Cloudinary on before launch.
+
+### In Admin → Banner
+
+1. Upload the sky and the woman.
+2. Press **Add set**, upload that set's hand picture, and choose the product it opens.
+3. Tap each of the ten nails on the picture to place its dot of light. Drag a dot to adjust it.
+4. Repeat for up to four sets. **Show earlier / Show later** changes their order. Set how many seconds each set stays.
+5. Check the preview at Phone, Tablet and Desktop size (**Play again** replays the opening), then press **Publish to the shop**. **Save draft** keeps your work without changing the shop.
