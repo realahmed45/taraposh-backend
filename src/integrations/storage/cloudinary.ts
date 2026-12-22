@@ -34,6 +34,14 @@ export function cloudinaryStorage(): StorageProvider {
       });
       return { key: r.public_id, url: r.secure_url, width: r.width, height: r.height, bytes: r.bytes };
     },
+    async putPublicVideo(buf, opts): Promise<StoredFile> {
+      const r = await upload(buf, {
+        folder: `${env.CLOUDINARY_FOLDER}/${opts.folder}`,
+        resource_type: "video",
+        type: "upload",
+      });
+      return { key: r.public_id, url: r.secure_url, width: r.width, height: r.height, bytes: r.bytes };
+    },
     async putPrivate(buf, opts) {
       const r = await upload(buf, {
         folder: `${env.CLOUDINARY_FOLDER}/private/${opts.folder}`,
@@ -53,7 +61,7 @@ export function cloudinaryStorage(): StorageProvider {
       return { buf: Buffer.from(await res.arrayBuffer()), contentType: res.headers.get("content-type") ?? "image/jpeg" };
     },
     async remove(key, o) {
-      await cloudinary.uploader.destroy(key, { resource_type: "image", type: o?.private ? "authenticated" : "upload", invalidate: true });
+      await cloudinary.uploader.destroy(key, { resource_type: o?.video ? "video" : "image", type: o?.private ? "authenticated" : "upload", invalidate: true });
     },
   };
 }

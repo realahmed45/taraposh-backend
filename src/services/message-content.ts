@@ -8,8 +8,8 @@ import type { EmailContent } from "../emails/Layout.js";
 import { formatMeasurements } from "../lib/measurements.js";
 import { formatRs } from "../lib/money.js";
 import { formatPkMobile } from "../lib/phone.js";
-import { adminOrderLink, orderLink, reviewLink, signLink } from "../lib/signed-links.js";
-import { formatPkDate } from "../lib/time.js";
+import { adminOrderLink, adminRequestLink, orderLink, reviewLink, signLink } from "../lib/signed-links.js";
+import { DAY, formatPkDate } from "../lib/time.js";
 
 export type CustomerEvent =
   | "order_placed"
@@ -27,7 +27,9 @@ export type CustomerEvent =
   | "order_returning"
   | "order_returned"
   | "order_refunded"
-  | "exchange_requested";
+  | "exchange_requested"
+  /** Custom orders only: the owner marked the set ready to pack. */
+  | "custom_ready";
 
 export interface CustomerMessage {
   template: string;
@@ -88,6 +90,11 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
   const link = orderLink(String(order._id));
   const total = formatRs(order.total);
   const cod = order.paymentMethod === "cod";
+  // Money still due at the door: the whole total for COD, or what is left after a custom order's deposit.
+  const collect = order.codAmount > 0;
+  // Custom orders (made from an accepted quote) pay a deposit or the full amount in advance.
+  const custom = !!order.customRequestId;
+  const payNow = formatRs(order.advanceAmount ?? order.total);
   const t = token(order);
   const whatsapp = settings.business?.whatsapp ? formatPkMobile(settings.business.whatsapp) : "";
   // Made-to-order pieces are made first: never promise "packing now" for them.
@@ -127,11 +134,12 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
         template: "order_received_advance",
         subject: `Order ${num} received: payment details inside`,
         email: {
-          preview: `Send ${total} and share the transaction ID to confirm.`,
+          preview: `Send ${payNow} and share the transaction ID to confirm.`,
           heading: `Shukriya, ${name}. Your order is saved.`,
           intro: [
-            `We've received your order ${num}. ${order.payment?.submittedAt ? "We're checking your payment now." : `Please send ${total} by ${payLabel[order.paymentMethod]} and share the transaction ID.`}`,
-          ],
+            `We've received your order ${num}. ${order.payment?.submittedAt ? "We're checking your payment now." : `Please send ${payNow} by ${payLabel[order.paymentMethod]} and share the transaction ID.`}`,
+            custom ? `We start making your set as soon as the payment is checked.${collect ? ` The remaining ${formatRs(order.codAmount)} is paid in cash on delivery.` : ""}` : "",
+          ].filter(Boolean),
           button: order.payment?.submittedAt ? undefined : { label: "Share payment details", url: link },
           stage: 0,
           orderNumber: num,
@@ -139,8 +147,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           totals: totals(order),
           after: [helpLine],
         },
-        wa: { template: "ds_order_received_advance", params: [name, num, total], buttonParam: t },
-        waText: `Assalam o alaikum ${name}! Shukriya for your Das Sitare order ${num} (${total}). Payment details and status: ${link}`,
+        wa: { template: "ds_order_received_advance", params: [name, num, payNow], buttonParam: t },
+        waText: `Assalam o alaikum ${name}! Shukriya for your Das Sitare order ${num} (${custom ? `${payNow} to pay now` : total}). Payment details and status: ${link}`,
       };
     }
     case "reminder1":
@@ -218,7 +226,30 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
         wa: { template: "ds_payment_checking", params: [name, num], buttonParam: t },
         waText: `Thanks ${name}! We're checking your payment for Das Sitare order ${num} and will update you soon.`,
       };
-    case "payment_approved":
+    case "payment_approved": {
+      if (custom) {
+        // Custom set: the payment starts the making, so this message carries the ready date.
+        const ready = formatPkDate(new Date(new Date(order.payment?.reviewedAt ?? Date.now()).getTime() + making * DAY));
+        return {
+          template: "custom_making_started",
+          subject: `Payment received: we're making your custom set (${num})`,
+          email: {
+            preview: `Ready by ${ready}.`,
+            heading: "Payment received. Making has started.",
+            intro: [
+              `Thank you, ${name}. We've received ${payNow} for order ${num}.`,
+              `We're making your set now. It should be ready by ${ready}, and then it goes to the courier. You'll get the tracking number the moment it leaves.`,
+              collect ? `The remaining ${formatRs(order.codAmount)} is paid in cash on delivery.` : "Nothing to pay at the door.",
+            ],
+            button: { label: "Track my order", url: link },
+            orderNumber: num,
+            lines: lines(order),
+            totals: totals(order),
+          },
+          wa: { template: "ds_custom_making", params: [name, num, ready], buttonParam: t },
+          waText: `Shukriya ${name}! We've received ${payNow} for order ${num} and started making your custom set. It should be ready by ${ready}. Track: ${link}`,
+        };
+      }
       return {
         template: "payment_received",
         subject: `Payment received: order ${num} is confirmed`,
@@ -239,6 +270,26 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
         },
         wa: { template: "ds_payment_received", params: [name, total, num], buttonParam: t },
         waText: `Shukriya ${name}! We've received ${total} for order ${num}. It's confirmed and ${making ? `being made (ready to ship in ${days(making)})` : "being packed"}. Track: ${link}`,
+      };
+    }
+    case "custom_ready":
+      if (!custom) return null;
+      return {
+        template: "custom_ready",
+        subject: `Your custom set is ready (${num})`,
+        requiresOrderStatus: ["confirmed", "packed"],
+        email: {
+          preview: "It goes to the courier soon.",
+          heading: "Your set is ready",
+          intro: [
+            `${name}, your custom set (order ${num}) is finished. We're packing it now and it will be on its way soon. You'll get the tracking number the moment it leaves.`,
+            collect ? `Please keep ${formatRs(order.codAmount)} ready for the rider.` : "",
+          ].filter(Boolean),
+          button: { label: "Track my order", url: link },
+          orderNumber: num,
+        },
+        wa: { template: "ds_custom_ready", params: [name, num], buttonParam: t },
+        waText: `${name}, your Das Sitare custom set (order ${num}) is ready and will be on its way soon. Track: ${link}`,
       };
     case "payment_rejected":
       return {
@@ -267,11 +318,11 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
         template: "dispatched",
         subject: `On its way: order ${num}`,
         email: {
-          preview: cod ? `Keep ${formatRs(order.codAmount)} ready for the rider.` : "Tracking number inside.",
+          preview: collect ? `Keep ${formatRs(order.codAmount)} ready for the rider.` : "Tracking number inside.",
           heading: "Your parcel is on its way",
           intro: [
             `Order ${num} has left us with ${courier}. Tracking number: ${tr}.`,
-            cod ? `Please keep ${formatRs(order.codAmount)} in cash ready for the rider.` : "It's already paid, so there's nothing to pay at the door.",
+            collect ? `Please keep ${formatRs(order.codAmount)} in cash ready for the rider.` : "It's already paid, so there's nothing to pay at the door.",
             "Delivery usually takes 2 to 5 working days.",
           ],
           button: order.courier?.trackingUrl ? { label: "Track with courier", url: order.courier.trackingUrl } : { label: "Track my order", url: link },
@@ -279,8 +330,8 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           stage: 2,
           orderNumber: num,
         },
-        wa: { template: "ds_dispatched", params: [name, num, courier, tr, cod ? formatRs(order.codAmount) : "Rs 0 (paid)"], buttonParam: t },
-        waText: `${name}, your Das Sitare order ${num} is on its way with ${courier}. Tracking: ${tr}.${cod ? ` Please keep ${formatRs(order.codAmount)} ready for the rider.` : ""}`,
+        wa: { template: "ds_dispatched", params: [name, num, courier, tr, collect ? formatRs(order.codAmount) : "Rs 0 (paid)"], buttonParam: t },
+        waText: `${name}, your Das Sitare order ${num} is on its way with ${courier}. Tracking: ${tr}.${collect ? ` Please keep ${formatRs(order.codAmount)} ready for the rider.` : ""}`,
       };
     }
     case "order_out_for_delivery":
@@ -288,17 +339,17 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
         template: "out_for_delivery",
         subject: `Arriving today: order ${num}`,
         email: {
-          preview: cod ? `Keep ${formatRs(order.codAmount)} ready.` : "Arriving today.",
+          preview: collect ? `Keep ${formatRs(order.codAmount)} ready.` : "Arriving today.",
           heading: "Arriving today",
           intro: [
             `The rider has your order ${num} today.`,
-            cod ? `Please keep ${formatRs(order.codAmount)} in cash ready.` : "It's already paid.",
+            collect ? `Please keep ${formatRs(order.codAmount)} in cash ready.` : "It's already paid.",
           ],
           stage: 3,
           orderNumber: num,
         },
-        wa: { template: "ds_out_for_delivery", params: [name, num, cod ? formatRs(order.codAmount) : "Rs 0 (paid)"], buttonParam: t },
-        waText: `${name}, your Das Sitare order ${num} arrives today.${cod ? ` Please keep ${formatRs(order.codAmount)} ready.` : ""}`,
+        wa: { template: "ds_out_for_delivery", params: [name, num, collect ? formatRs(order.codAmount) : "Rs 0 (paid)"], buttonParam: t },
+        waText: `${name}, your Das Sitare order ${num} arrives today.${collect ? ` Please keep ${formatRs(order.codAmount)} ready.` : ""}`,
       };
     case "order_delivered":
       return {
@@ -310,9 +361,11 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
           intro: [
             `Your order ${num} has arrived. We hope you love every piece.`,
             "To make them last: keep them dry for the first hour, be gentle with your hands, and store each piece in its box.",
-            `Something not right? You can ask for an exchange within ${settings.exchange?.windowDays ?? 7} days.`,
+            custom
+              ? "A custom set is made only for you, so it can't be exchanged unless something is faulty. If anything is wrong, message us."
+              : `Something not right? You can ask for an exchange within ${settings.exchange?.windowDays ?? 7} days.`,
           ],
-          button: { label: "Request an exchange", url: link },
+          button: { label: custom ? "See my order" : "Request an exchange", url: link },
           stage: 4,
           orderNumber: num,
         },
@@ -349,13 +402,13 @@ export function customerMessage(event: CustomerEvent, order: any, settings: any)
               ? `We didn't hear back about order ${num}, so we've cancelled it and put the pieces back on sale.`
               : `Order ${num} has been cancelled.`,
             order.paymentStatus === "refund_due" ? "Your advance payment will be refunded to the same account. We'll message you when it's sent." : "",
-            "Still want them? You can order again in a minute.",
+            custom ? "Still want a custom set? You can send us a new request any time." : "Still want them? You can order again in a minute.",
           ].filter(Boolean),
-          button: { label: "Order again", url: `${env.PUBLIC_SITE_URL}/reorder/${t}` },
+          button: custom ? { label: "Design your own", url: `${env.PUBLIC_SITE_URL}/design-your-own` } : { label: "Order again", url: `${env.PUBLIC_SITE_URL}/reorder/${t}` },
           orderNumber: num,
         },
         wa: { template: "ds_order_cancelled", params: [name, num], buttonParam: t },
-        waText: `${name}, your Das Sitare order ${num} has been cancelled.${order.paymentStatus === "refund_due" ? " Your advance payment will be refunded." : ""} You can order again anytime: ${env.PUBLIC_SITE_URL}/reorder/${t}`,
+        waText: `${name}, your Das Sitare order ${num} has been cancelled.${order.paymentStatus === "refund_due" ? " Your advance payment will be refunded." : ""} You can order again anytime: ${custom ? `${env.PUBLIC_SITE_URL}/design-your-own` : `${env.PUBLIC_SITE_URL}/reorder/${t}`}`,
       };
     }
     case "order_returning":
@@ -471,13 +524,33 @@ function orderAlert(kind: string, title: string, order: any, extra: string[] = [
 export function ownerAlertForEvent(event: string, order: any): OwnerAlert | null {
   switch (event) {
     case "order_placed":
+      if (order.customRequestId) {
+        const pay = formatRs(order.advanceAmount ?? order.total);
+        return orderAlert("quote_accepted", "Quote accepted", order, [`The customer accepted your quote. Waiting for their payment of ${pay}; you'll get "Check payment" when they share it.`]);
+      }
       return orderAlert(
         "new_order",
         "New order",
         order,
         order.paymentMethod === "cod" ? ["Waiting for customer to confirm."] : ["Advance payment: check when the customer shares it."],
       );
+    case "custom_ready": {
+      if (!order.customRequestId) return null;
+      const addr = `${order.customer.address}, ${order.customer.city}`;
+      const a = orderAlert("pack_this", "Pack this", order, ["The custom set is ready.", `Ship to: ${addr}`, `Mobile: ${formatPkMobile(order.customer.phone)}`]);
+      a.details!.push(["Address", addr]);
+      return a;
+    }
     case "order_confirmed": {
+      if (order.customRequestId) {
+        // Paid custom set: it has to be made before it can be packed.
+        const makingDays = makingDaysOf(order);
+        const due = formatPkDate(new Date(new Date(order.payment?.reviewedAt ?? Date.now()).getTime() + makingDays * DAY));
+        const a = orderAlert("make_this", "Make this", order, [`Payment approved. Due ${due} (${days(makingDays)} to make).`, "Open Custom requests for the design, colours, sizes and reference images."]);
+        a.details!.push(["Due", due]);
+        a.button = { label: "Open the request", url: adminRequestLink(String(order.customRequestId)) };
+        return a;
+      }
       const addr = `${order.customer.address}${order.customer.landmark ? `, near ${order.customer.landmark}` : ""}, ${order.customer.city}`;
       const a = orderAlert("pack_this", "Pack this", order, [`Ship to: ${addr}`, `Mobile: ${formatPkMobile(order.customer.phone)}`]);
       a.details!.push(["Address", addr]);

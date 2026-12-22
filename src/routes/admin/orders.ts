@@ -32,53 +32,59 @@ function escapeRe(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** The filters of the orders screen. The list and the CSV export share them, so the file always matches the screen. */
+const orderFilterSchema = z.object({
+  q: z.string().trim().max(80).optional(),
+  status: z.string().max(200).optional(),
+  payment: z.string().max(200).optional(),
+  method: z.enum(["cod", "bank", "easypaisa", "jazzcash"]).optional(),
+  callList: z.enum(["1"]).optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+function orderFilter(q: z.infer<typeof orderFilterSchema>) {
+  const filter: any = {};
+  if (q.q) {
+    const phone = normalizePkMobile(q.q);
+    const num = q.q.toUpperCase().replace(/\s/g, "");
+    if (phone) filter["customer.phone"] = phone;
+    else {
+      // A six-letter name can look like an order number, so try both.
+      const or: any[] = [{ "customer.name": { $regex: escapeRe(q.q), $options: "i" } }];
+      if (/^(DS-?)?[A-Z0-9]{1,6}$/.test(num)) or.push({ number: { $regex: `^DS-${escapeRe(num.replace(/^DS-?/, ""))}` } });
+      filter.$or = or;
+    }
+  }
+  if (q.status) {
+    const st = q.status.split(",").filter((s) => (ORDER_STATUSES as readonly string[]).includes(s));
+    if (st.length) filter.orderStatus = { $in: st };
+  }
+  if (q.payment) {
+    const ps = q.payment.split(",").filter((s) => (PAYMENT_STATUSES as readonly string[]).includes(s));
+    if (ps.length) filter.paymentStatus = { $in: ps };
+  }
+  if (q.method) filter.paymentMethod = q.method;
+  if (q.callList) {
+    filter["callList.added"] = true;
+    filter.orderStatus = "pending_confirmation";
+  }
+  if (q.from || q.to) {
+    filter.createdAt = {};
+    if (q.from) filter.createdAt.$gte = new Date(q.from);
+    if (q.to) filter.createdAt.$lte = new Date(q.to);
+  }
+  return filter;
+}
+
 /** Search by order number, phone or name; filter by status, payment, date, call list. */
 adminOrdersRouter.get(
   "/",
   h(async (req, res) => {
-    const q = z
-      .object({
-        q: z.string().trim().max(80).optional(),
-        status: z.string().max(200).optional(),
-        payment: z.string().max(200).optional(),
-        method: z.enum(["cod", "bank", "easypaisa", "jazzcash"]).optional(),
-        callList: z.enum(["1"]).optional(),
-        from: z.string().datetime().optional(),
-        to: z.string().datetime().optional(),
-        page: z.coerce.number().int().min(1).default(1),
-        perPage: z.coerce.number().int().min(1).max(100).default(30),
-      })
+    const q = orderFilterSchema
+      .extend({ page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(30) })
       .parse(req.query);
-    const filter: any = {};
-    if (q.q) {
-      const phone = normalizePkMobile(q.q);
-      const num = q.q.toUpperCase().replace(/\s/g, "");
-      if (phone) filter["customer.phone"] = phone;
-      else {
-        // A six-letter name can look like an order number, so try both.
-        const or: any[] = [{ "customer.name": { $regex: escapeRe(q.q), $options: "i" } }];
-        if (/^(DS-?)?[A-Z0-9]{1,6}$/.test(num)) or.push({ number: { $regex: `^DS-${escapeRe(num.replace(/^DS-?/, ""))}` } });
-        filter.$or = or;
-      }
-    }
-    if (q.status) {
-      const st = q.status.split(",").filter((s) => (ORDER_STATUSES as readonly string[]).includes(s));
-      if (st.length) filter.orderStatus = { $in: st };
-    }
-    if (q.payment) {
-      const ps = q.payment.split(",").filter((s) => (PAYMENT_STATUSES as readonly string[]).includes(s));
-      if (ps.length) filter.paymentStatus = { $in: ps };
-    }
-    if (q.method) filter.paymentMethod = q.method;
-    if (q.callList) {
-      filter["callList.added"] = true;
-      filter.orderStatus = "pending_confirmation";
-    }
-    if (q.from || q.to) {
-      filter.createdAt = {};
-      if (q.from) filter.createdAt.$gte = new Date(q.from);
-      if (q.to) filter.createdAt.$lte = new Date(q.to);
-    }
+    const filter = orderFilter(q);
     const [orders, total] = await Promise.all([
       Order.find(filter).sort({ createdAt: -1 }).skip((q.page - 1) * q.perPage).limit(q.perPage).lean(),
       Order.countDocuments(filter),
@@ -133,8 +139,8 @@ adminOrdersRouter.get(
 adminOrdersRouter.get(
   "/export.csv",
   h(async (req, res) => {
-    const filter: any = {};
-    if (typeof req.query.from === "string") filter.createdAt = { $gte: new Date(req.query.from) };
+    // Exactly the filters on screen (search, status, payment, dates), not the page.
+    const filter = orderFilter(orderFilterSchema.parse(req.query));
     const orders = await Order.find(filter).sort({ createdAt: -1 }).limit(20000).lean();
     const cell = (v: unknown) => {
       let s = String(v ?? "");

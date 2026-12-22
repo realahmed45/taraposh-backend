@@ -1,4 +1,4 @@
-import { AdSpend, Job, Message, Order, Product, StockMovement, Variant } from "../models/index.js";
+import { AdSpend, CustomRequest, Job, Message, Order, Product, StockMovement, Variant } from "../models/index.js";
 import { pkDateKey } from "../lib/time.js";
 import { getSettings } from "./settings.js";
 
@@ -6,8 +6,9 @@ import { getSettings } from "./settings.js";
 export async function dashboard(from: Date, to: Date) {
   // Made-to-order pieces have no stock, so they are never "low".
   const madeToOrder = (await Product.find({ fulfilment: "made_to_order" }).select("_id").lean()).map((p) => p._id);
-  const [toPack, paymentsToCheck, toCall, returnsToInspect, lowStock, failedJobs, manualMessages, refundsDue, exchangeRequests] = await Promise.all([
-    Order.countDocuments({ orderStatus: { $in: ["confirmed", "packed"] } }),
+  const [toPack, paymentsToCheck, toCall, returnsToInspect, lowStock, failedJobs, manualMessages, refundsDue, exchangeRequests, customToQuote, customToMakeList] = await Promise.all([
+    // A custom set that is still being made is on the making board, not in "to pack".
+    Order.countDocuments({ orderStatus: { $in: ["confirmed", "packed"] }, $or: [{ customRequestId: null }, { customReady: true }] }),
     Order.countDocuments({ paymentStatus: "awaiting_verification", orderStatus: "pending_confirmation", "payment.submittedAt": { $ne: null } }),
     Order.countDocuments({ orderStatus: "pending_confirmation", "callList.added": true }),
     Order.countDocuments({ orderStatus: "returned", "items.inspection": "pending" }),
@@ -16,7 +17,11 @@ export async function dashboard(from: Date, to: Date) {
     Message.countDocuments({ status: "manual_pending" }),
     Order.countDocuments({ paymentStatus: "refund_due" }),
     Order.countDocuments({ "exchangeRequests.status": "requested" }),
+    CustomRequest.countDocuments({ status: "new" }),
+    CustomRequest.find({ status: { $in: ["paid", "making"] } }).sort({ dueAt: 1 }).select("dueAt").lean(),
   ]);
+  const customToMake = customToMakeList.length;
+  const customNextDue = customToMakeList[0]?.dueAt ?? null;
 
   const range = { $gte: from, $lte: to };
   const placed = await Order.find({ createdAt: range, isDemo: { $ne: true } }).select("total orderStatus paymentMethod statusTimes createdAt").lean();
@@ -39,7 +44,7 @@ export async function dashboard(from: Date, to: Date) {
   }
 
   return {
-    needsYou: { toPack, paymentsToCheck, toCall, returnsToInspect, lowStock, failedJobs, manualMessages, refundsDue, exchangeRequests },
+    needsYou: { toPack, paymentsToCheck, toCall, returnsToInspect, lowStock, failedJobs, manualMessages, refundsDue, exchangeRequests, customToQuote, customToMake, customNextDue },
     stats: {
       sales, // counted when delivered
       orders: placed.length,

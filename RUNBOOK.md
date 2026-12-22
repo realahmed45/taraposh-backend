@@ -24,6 +24,21 @@ The order page shows "bounced" on that message, and the owner gets an alert. Cal
 
 Open the order → payment section. Check the transaction ID and screenshot against your account. **Approve** or **Reject with a reason**; the customer is told either way.
 
+## Custom orders ("Design your own")
+
+How it flows: a customer sends a request (it is **not** an order yet) → you open **Custom requests**, set the price, making days and optionally a deposit and a sketch, and tap **Send quote** → the customer taps **Accept and pay** on their link, which creates a normal order waiting for advance payment → you approve the payment on the order → the set appears on the **making board** → **Start making**, then **Ready to pack** → pack and dispatch the order as usual.
+
+- **No quote reached the customer.** Open the request: its messages are listed at the bottom. WhatsApp messages wait there as one-tap buttons until WhatsApp is connected. A customer who gave no email only gets WhatsApp.
+- **The quote expired.** Open the request, check the price and tap **Send quote** again. The customer gets a fresh link and a new expiry. Quotes stay open for the number of days set under **Custom order settings** on the Custom requests page (or the number you type on the quote).
+- **"Making can't start until the payment is approved."** The customer has accepted but the payment isn't approved yet. Open the order from the request and approve (or reject) the payment first.
+- **"This custom set isn't marked ready yet"** when packing or dispatching. Tap **Ready to pack** on the making board first.
+- **Deposit.** If you set a deposit smaller than the total, the customer pays the deposit in advance and the courier collects the rest on delivery: the order shows it as the amount to collect. Leave the deposit empty for full payment in advance.
+- **A request asks for a character, logo or brand.** Tap **Decline** and pick the ready-made reason. The customer is told why and invited to send a different idea.
+- **The customer wants to cancel.** Before the payment is approved they can cancel from their order link. After that, cancel the order in admin yourself (the request closes with it) and refund by hand if you agree to; the order then shows "Refund due".
+- **Changing the price after acceptance.** A custom order's items can't be edited. Cancel the order and send a new quote from a new request.
+- **Reference images and sketches** are stored privately. They only open inside admin, and the sketch through the customer's own signed link.
+- **To pause custom orders**, switch them off under **Custom order settings**. The Design your own page then says so.
+
 ## Stock looks wrong
 
 Admin → Stock → open the piece → **History** shows every change with who and why. Correct it with **Set stock** and a reason. Never edit the database by hand; the history is the record.

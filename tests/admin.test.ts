@@ -4,6 +4,7 @@ import sharp from "sharp";
 import type { Router } from "express";
 import { adminBannerRouter } from "../src/routes/admin/banner.js";
 import { adminCatalogRouter } from "../src/routes/admin/catalog.js";
+import { adminCustomRouter } from "../src/routes/admin/custom.js";
 import { adminManageRouter } from "../src/routes/admin/manage.js";
 import { adminOrdersRouter } from "../src/routes/admin/orders.js";
 import { totpAt } from "../src/lib/totp.js";
@@ -30,6 +31,7 @@ const ALL_ADMIN_ROUTES = [
   ...routesOf(adminOrdersRouter, "/api/admin/orders"),
   ...routesOf(adminCatalogRouter, "/api/admin/catalog"),
   ...routesOf(adminBannerRouter, "/api/admin/banner"),
+  ...routesOf(adminCustomRouter, "/api/admin/custom-requests"),
   ...routesOf(adminManageRouter, "/api/admin"),
   ["GET", "/api/admin/auth/me"],
   ["POST", "/api/admin/auth/logout-all"],
@@ -96,6 +98,8 @@ describe("16. every admin route refuses a visitor without login", () => {
     expect((await agent.get("/api/admin/dashboard")).status).toBe(200);
     expect((await agent.get("/api/admin/team")).status).toBe(403);
     expect((await agent.get("/api/admin/customers/export.csv")).status).toBe(403);
+    const restore = await agent.post("/api/admin/system/restore").set("x-csrf-token", done.body.csrfToken).send({ name: "any.json.gz", confirm: "RESTORE" });
+    expect(restore.status).toBe(403);
   });
 });
 
@@ -306,6 +310,12 @@ describe("admin order tools over HTTP", () => {
     const csv = await admin.get("/api/admin/orders/export.csv");
     expect(csv.headers["content-type"]).toContain("text/csv");
     expect(csv.text).toContain(o.number);
+    // The export follows the same search and filters as the list.
+    const filtered = await admin.get(`/api/admin/orders/export.csv?q=${encodeURIComponent("0300 9998877")}`);
+    expect(filtered.text).not.toContain(o.number);
+    expect(filtered.text.trim().split("\n")).toHaveLength(2);
+    const none = await admin.get("/api/admin/orders/export.csv?status=delivered");
+    expect(none.text.trim().split("\n")).toHaveLength(1);
   });
 
   it("creates an order by hand for an Instagram sale", async () => {

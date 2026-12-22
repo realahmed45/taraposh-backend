@@ -36,6 +36,7 @@ import {
 import { isMadeToOrder, slotsLeftToday } from "../services/making.js";
 import { buildQuote } from "../services/pricing.js";
 import { getSettings } from "../services/settings.js";
+import { factValues, fillFacts } from "../services/shop-facts.js";
 import { trackEvent } from "../services/tracking.js";
 
 export const publicRouter = Router();
@@ -144,7 +145,9 @@ publicRouter.get(
   h(async (req, res) => {
     const p = await Page.findOne({ slug: String(req.params.slug), published: true }).lean();
     if (!p) throw notFound("That page doesn't exist.");
-    res.json({ slug: p.slug, title: p.title, body: p.body, seoDescription: p.seoDescription, updatedAt: p.updatedAt });
+    // The owner's shop facts are filled in here; anything that needs an empty fact is left out.
+    const body = fillFacts(p.body ?? "", factValues(await getSettings()));
+    res.json({ slug: p.slug, title: p.title, body, seoDescription: p.seoDescription, updatedAt: p.updatedAt });
   }),
 );
 
@@ -152,7 +155,12 @@ publicRouter.get(
   "/faq",
   h(async (_req, res) => {
     const items = await FaqItem.find({ published: true }).sort({ group: 1, order: 1 }).lean();
-    res.json({ items: items.map((i) => ({ id: String(i._id), question: i.question, answer: i.answer, group: i.group })) });
+    const values = factValues(await getSettings());
+    res.json({
+      items: items
+        .map((i) => ({ id: String(i._id), question: i.question, answer: fillFacts(i.answer ?? "", values), group: i.group }))
+        .filter((i) => i.answer),
+    });
   }),
 );
 
@@ -476,6 +484,10 @@ export function publicOrderView(order: any, full: boolean) {
     deliveryFee: order.deliveryFee,
     total: order.total,
     codAmount: order.codAmount,
+    /** Custom orders (made from an accepted quote): what is paid in advance, and whether the set is made yet. */
+    isCustom: !!order.customRequestId,
+    customReady: !!order.customReady,
+    payNow: order.advanceAmount ?? order.total,
     customer: full
       ? { name: order.customer.name, phone: maskPhone(order.customer.phone), city: order.customer.city, cityId: String(order.customer.cityId ?? ""), address: order.customer.address, landmark: order.customer.landmark, email: order.customer.email ? order.customer.email.replace(/^(.).*(@.*)$/, "$1•••$2") : "" }
       : { name: order.customer.name.split(" ")[0], phone: maskPhone(order.customer.phone), city: order.customer.city, address: `${addr.slice(0, 4)}${"•".repeat(Math.max(0, Math.min(addr.length - 4, 12)))}` },
@@ -508,11 +520,13 @@ publicRouter.get(
       order: publicOrderView(order, true),
       can: {
         confirm: order.orderStatus === "pending_confirmation" && order.paymentMethod === "cod",
-        cancel: ["pending_confirmation", "confirmed"].includes(order.orderStatus),
+        // A custom set can be cancelled here only until its payment is approved (then making has started).
+        cancel: order.customRequestId ? order.orderStatus === "pending_confirmation" : ["pending_confirmation", "confirmed"].includes(order.orderStatus),
         editAddress: ["pending_confirmation", "confirmed"].includes(order.orderStatus),
         submitPayment: order.paymentStatus === "awaiting_verification" && order.orderStatus === "pending_confirmation",
         requestExchange:
           order.orderStatus === "delivered" &&
+          !order.customRequestId &&
           Date.now() - deliveredAt <= (s.exchange?.windowDays ?? 7) * 86400_000 &&
           !(order.exchangeRequests ?? []).some((r: any) => r.status === "requested"),
       },

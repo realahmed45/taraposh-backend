@@ -24,6 +24,13 @@ export const mockStorage: StorageProvider = {
     await fs.writeFile(file, buf);
     return { key, url: `${env.PUBLIC_API_URL}/media/${key}`, width: opts.width, height: opts.height, bytes: buf.length };
   },
+  async putPublicVideo(buf, opts) {
+    const key = `${opts.folder}/${Date.now().toString(36)}-${randomToken(6).replace(/[^a-z0-9]/gi, "")}.${opts.ext}`;
+    const file = path.join(PUBLIC_DIR, key);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, buf);
+    return { key, url: `${env.PUBLIC_API_URL}/media/${key}`, bytes: buf.length };
+  },
   async putPrivate(buf, opts) {
     const key = `${opts.folder}/${Date.now().toString(36)}-${randomToken(8).replace(/[^a-z0-9]/gi, "")}.${opts.ext}`;
     const file = path.join(PRIVATE_DIR, key);

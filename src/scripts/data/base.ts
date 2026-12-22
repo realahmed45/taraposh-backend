@@ -29,14 +29,17 @@ export const ATTRIBUTES = [
 
 export const CATEGORIES = ["Press-on nails", "Earrings", "Necklaces", "Bangles", "Rings", "Sets", "Tikka & Matha Patti"];
 
-const REVIEW_NOTE = "> **Draft for you to review.** Text in [square brackets] needs your real details before launch.\n\n";
-
+/**
+ * Info pages. Words in {{double braces}} are the owner's shop facts (Admin → Settings → Shop facts):
+ * they are filled in when the page is shown, and a sentence, list item or section whose fact is
+ * still empty is left out. See services/shop-facts.ts.
+ */
 export const PAGES: { slug: string; title: string; seoDescription: string; body: string }[] = [
   {
     slug: "about",
     title: "About Das Sitare",
     seoDescription: "Das Sitare means ten stars. Hand-designed press-on nails for women in Pakistan, delivered to your door.",
-    body: `${REVIEW_NOTE}## Ten stars
+    body: `## Ten stars
 
 Das Sitare (دس Sitare) means *ten stars*: ten nails, each one a small night sky. We design press-on nail sets by hand, and more pieces for women are on the way.
 
@@ -45,43 +48,43 @@ Das Sitare (دس Sitare) means *ten stars*: ten nails, each one a small night sk
 - **Honest descriptions.** We say what each piece is made of, what is in the box and how big it really is.
 - **Photos of the real piece.** What you see is what we pack.
 - **Delivery across Pakistan.** Pay cash on delivery, or in advance.
-- **Help if something is wrong.** Tell us within [7] days.
+- **Help if something is wrong.** Tell us within {{exchange_days}} days of delivery.
 
 ## Who we are
 
-[Write two or three sentences about yourself: where you are based, why you started Das Sitare, and who packs the parcels.]`,
+{{about_us}}`,
   },
   {
     slug: "contact",
     title: "Contact us",
     seoDescription: "Reach Das Sitare on WhatsApp, email or Instagram.",
-    body: `${REVIEW_NOTE}We're a small team and we read every message.
+    body: `We're a small team and we read every message.
 
-- **WhatsApp:** [03XX XXXXXXX] (fastest)
-- **Email:** [hello@dassitare.com]
-- **Instagram:** [@dassitare]
+- **WhatsApp:** {{whatsapp}} (fastest)
+- **Email:** {{email}}
+- **Instagram:** {{instagram}}
 
-**Hours:** [Monday to Saturday, 10am to 7pm]
+**Hours:** {{hours}}
 
 **About an order?** Include your order number (it looks like DS-7K4M2Q) so we can help straight away. You can also [track your order](/track) any time.
 
-**Return address:** [Your return address]`,
+**Return address:** {{return_address}}`,
   },
   {
     slug: "care",
     title: "Wear and care",
     seoDescription: "How to apply, remove and look after your Das Sitare press-on nails.",
-    body: `${REVIEW_NOTE}## Putting them on
+    body: `## Putting them on
 
 1. Wash and dry your hands. Push back the cuticles gently and wipe each nail with the prep pad.
 2. Lay the set out and match each press-on to its finger before you start.
 3. Use the **adhesive tabs** for a short wear, or the **glue** for a longer one.
-4. Press each nail on from the cuticle towards the tip and hold firmly for [20 to 30] seconds.
+4. Press each nail on from the cuticle towards the tip and hold it firmly. Keep holding for {{glue_hold_seconds}} seconds.
 5. Keep your hands dry for the first hour.
 
 ## Taking them off
 
-Soak your fingertips in warm soapy water for [10 to 15] minutes, then lift each nail gently from the side with the cuticle stick. Never pull or force a nail off.
+Soak your fingertips in warm soapy water, then lift each nail gently from the side with the cuticle stick. Soaking takes about {{soak_minutes}} minutes. Never pull or force a nail off.
 
 ## Wearing them again
 
@@ -89,7 +92,8 @@ Sets can be worn again with care. Peel off the old adhesive, wipe the back clean
 
 ## How long they last
 
-[Write how long your sets usually stay on with tabs and with glue, from your own testing.]
+- **With adhesive tabs:** {{wear_time_tabs}}
+- **With glue:** {{wear_time_glue}}
 
 ## If something arrives damaged
 
@@ -99,7 +103,7 @@ Message us with a photo within the exchange period and we'll help.`,
     slug: "size-guide",
     title: "Size guide",
     seoDescription: "How to find your press-on nail size at home.",
-    body: `${REVIEW_NOTE}## Press-on nails
+    body: `## Press-on nails
 
 Sets come in standard sizes (**XS, S, M, L**).
 
@@ -112,31 +116,26 @@ Sets come in standard sizes (**XS, S, M, L**).
 
 ### Find your size
 
-| Size | Thumb | Index | Middle | Ring | Little |
-| --- | --- | --- | --- | --- | --- |
-| XS | [mm] | [mm] | [mm] | [mm] | [mm] |
-| S | [mm] | [mm] | [mm] | [mm] | [mm] |
-| M | [mm] | [mm] | [mm] | [mm] | [mm] |
-| L | [mm] | [mm] | [mm] | [mm] | [mm] |
+{{size_chart}}
 
-Between two sizes? Choose the larger one: a nail that is slightly wide can be filed at the sides.
+### Between two sizes?
 
-[Fill this table from the nail tips you actually use before launch.]`,
+Choose the larger one: a nail that is slightly wide can be filed at the sides.`,
   },
   {
     slug: "delivery",
     title: "Delivery",
     seoDescription: "Delivery times, charges and cash on delivery across Pakistan.",
-    body: `${REVIEW_NOTE}## Where we deliver
+    body: `## Where we deliver
 
 Across Pakistan, by courier.
 
 ## How long it takes
 
-- **Major cities:** usually [2 to 3] working days after you confirm.
-- **Other cities and towns:** usually [3 to 5] working days.
+- **Major cities:** usually {{delivery_major_days}} working days after you confirm.
+- **Other cities and towns:** usually {{delivery_other_days}} working days.
 
-Working days don't include Sundays or public holidays. Around Eid, couriers can take a little longer.
+Your checkout shows the estimate for your city. Working days don't include Sundays or public holidays. Around Eid, couriers can take a little longer.
 
 ## What it costs
 
@@ -164,7 +163,7 @@ The courier will usually call first and try again. If a parcel can't be delivere
     slug: "exchange-and-returns",
     title: "Exchange and returns",
     seoDescription: "How exchanges and returns work at Das Sitare.",
-    body: `${REVIEW_NOTE}We want you to love what you ordered. If something isn't right, here's what to do.
+    body: `We want you to love what you ordered. If something isn't right, here's what to do.
 
 ## You can ask for an exchange if
 
@@ -175,7 +174,7 @@ The courier will usually call first and try again. If a parcel can't be delivere
 
 ## How long you have
 
-Tell us within **[7] days** of delivery.
+Tell us within **{{exchange_days}} days** of delivery.
 
 ## How to ask
 
@@ -187,11 +186,11 @@ Tell us within **[7] days** of delivery.
 
 - The piece should be **unworn**, in its original packing.
 - For hygiene reasons, **earrings and nose pins can't be exchanged** unless they arrived damaged or wrong.
-- [Say who pays the return courier charge: for example, "If the mistake is ours, we pay. For size exchanges, you pay the courier charge."]
+- {{return_courier_policy}}
 
 ## Refunds
 
-- **Cash on delivery orders:** [say how you refund, e.g. to your bank account, Easypaisa or JazzCash within X working days of receiving the piece back].
+- **Cash on delivery orders:** {{cod_refund_policy}}
 - **Advance payments:** refunded to the account you paid from.
 
 ## Cancelling
@@ -202,9 +201,7 @@ You can cancel from the link in your order message any time **before the order i
     slug: "privacy",
     title: "Privacy policy",
     seoDescription: "What information Das Sitare collects and how it is used.",
-    body: `${REVIEW_NOTE}Last updated: [date]
-
-## What we collect
+    body: `## What we collect
 
 When you order, we collect your **name, mobile number, city, address** and, if you choose to give it, your **email**. If you pay in advance, we also keep the transaction ID and the payment screenshot you send.
 
@@ -232,7 +229,7 @@ Messages about your order (confirmation, tracking, delivery) are part of the ser
 
 ## Your choices
 
-You can ask us to **show you, correct or delete** your information. Write to [hello@dassitare.com]. We keep order records as long as the law and our accounts require.
+You can ask us to **show you, correct or delete** your information. To ask, write to {{email}}. We keep order records as long as the law and our accounts require.
 
 ## Security
 
@@ -240,15 +237,42 @@ Payment screenshots are stored privately. Staff access is protected with two-ste
 
 ## Contact
 
-[Business name, address, email]`,
+{{business_contact}}`,
+  },
+  {
+    slug: "custom-order-terms",
+    title: "Custom order terms",
+    seoDescription: "How custom orders work at Das Sitare: original designs, advance payment and what happens once making starts.",
+    body: `These terms apply when you ask us to make something to your own idea.
+
+## Original designs only
+
+We make original designs. We do not copy protected characters, logos, artwork or other brands. If a request asks for one, we will suggest an original idea in the same mood or decline the request.
+
+## How it works
+
+1. You send your idea, your size and the date you need it by.
+2. We reply with a quote: the price, the making time and how long the quote stays open.
+3. You accept the quote and pay in advance. Custom orders are not cash on delivery.
+4. We start making once your payment is approved.
+
+## Changes and cancelling
+
+You can cancel before your payment is approved. Once making has started the order cannot be cancelled or refunded, because the piece is made only for you.
+
+## Returns
+
+Custom and made-to-measure pieces cannot be returned or exchanged unless they arrive faulty or are not what the quote described. If that happens, message us with a photo and we will put it right.
+
+## Colours and small differences
+
+Each piece is made by hand, so small differences from a sketch or a reference picture are normal. Colours can look slightly different on different screens.`,
   },
   {
     slug: "terms",
     title: "Terms and conditions",
     seoDescription: "The terms that apply when you order from Das Sitare.",
-    body: `${REVIEW_NOTE}Last updated: [date]
-
-By ordering from Das Sitare you agree to these terms.
+    body: `By ordering from Das Sitare you agree to these terms.
 
 ## Our products
 
@@ -258,7 +282,7 @@ Our designs are original. We do not make pieces that copy protected characters, 
 
 ## Prices
 
-Prices are in Pakistani rupees and include [applicable taxes]. The total, including delivery, is shown before you place your order.
+Prices are in Pakistani rupees. They include {{tax_wording}}. The total, including delivery, is shown before you place your order.
 
 ## Orders
 
@@ -278,9 +302,7 @@ Reviews come from customers who received their order. We remove spam and abusive
 
 ## Contact
 
-[Business name, address, email, phone]
-
-[Have these terms checked against Pakistani consumer law before launch.]`,
+{{business_contact}}`,
   },
 ];
 
@@ -291,7 +313,7 @@ export const FAQ: [string, string, string][] = [
   ["Orders", "Do I need an account?", "No. Just your name, mobile number and address."],
   ["Payment", "How can I pay?", "Cash on delivery, or in advance by bank transfer, Easypaisa or JazzCash. Advance payments get a small discount shown at checkout."],
   ["Payment", "I paid in advance. What now?", "Share the transaction ID and a screenshot from your order link. We check it, usually within a few hours, and message you when it's approved."],
-  ["Delivery", "How long does delivery take?", "Usually 2 to 5 working days depending on your city. Your checkout shows the estimate for your city."],
+  ["Delivery", "How long does delivery take?", "It depends on your city. Delivery usually takes {{delivery_days}} working days. Your checkout shows the estimate for your city."],
   ["Delivery", "How do I track my order?", "Use the [Track order](/track) page with your order number and mobile number, or the link in your messages."],
   ["Exchanges", "What if something is wrong?", "Tell us within the exchange period from your order link. See [Exchange and returns](/p/exchange-and-returns)."],
   ["Care", "How do I put my nails on and take them off?", "See [Wear and care](/p/care) for the steps."],

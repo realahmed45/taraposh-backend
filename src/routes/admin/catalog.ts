@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { RequestHandler } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { actorOf, h, requireAdmin } from "../../middleware/auth.js";
@@ -22,7 +23,7 @@ import {
   updateCategory,
   updateProduct,
 } from "../../services/catalog.js";
-import { processAndStoreImage, MAX_UPLOAD_BYTES } from "../../services/images.js";
+import { processAndStoreImage, storeProductVideo, MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES } from "../../services/images.js";
 import { adjustStock } from "../../services/stock.js";
 import { getStorage } from "../../integrations/storage/index.js";
 import { importProductsCsv } from "../../services/csv-import.js";
@@ -32,6 +33,12 @@ adminCatalogRouter.use(requireAdmin());
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/);
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES, files: 20 } });
+const videoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_VIDEO_BYTES, files: 1 } }).single("file");
+/** One video file, with its own "too large" message (the shared one talks about photos). */
+const oneVideo: RequestHandler = (req, res, next) =>
+  videoUpload(req, res, (err: unknown) =>
+    next((err as { code?: string } | undefined)?.code === "LIMIT_FILE_SIZE" ? badRequest("too_large", "That video is over 30 MB. Trim it or choose a shorter one.") : err),
+  );
 const uploadLimit = rateLimit({ name: "admin_upload", windowMs: 60_000, max: 120 });
 
 const imageSchema = z.object({
@@ -236,6 +243,29 @@ adminCatalogRouter.delete(
   }),
 );
 
+/** One short video for a product: MP4 or WebM, up to 30 MB. Saved on the product when the product is saved. */
+adminCatalogRouter.post(
+  "/uploads/video",
+  uploadLimit,
+  oneVideo,
+  h(async (req, res) => {
+    if (!req.file) throw badRequest("no_file", "Choose a video.");
+    const stored = await storeProductVideo(req.file.buffer);
+    res.json({ video: { key: stored.key, url: stored.url, width: stored.width ?? null, height: stored.height ?? null, alt: "", variantIds: [] } });
+  }),
+);
+
+/** Delete an uploaded video, unless a saved product still shows it. */
+adminCatalogRouter.delete(
+  "/uploads/video",
+  h(async (req, res) => {
+    const { key } = z.object({ key: z.string().max(300) }).parse(req.body);
+    const used = await Product.exists({ "video.key": key });
+    if (!used) await getStorage().remove(key, { video: true }).catch(() => undefined);
+    res.json({ ok: true, kept: !!used });
+  }),
+);
+
 adminCatalogRouter.post(
   "/products/import/csv",
   upload.single("file"),
@@ -288,6 +318,45 @@ adminCatalogRouter.get(
         };
       }),
     });
+  }),
+);
+
+/**
+ * Count many pieces at once. Each line goes through the stock service like a
+ * single count, so every change is in the history with the reason and the person.
+ * One bad line never stops the rest: the answer says what happened to each.
+ * (Registered before "/stock/:variantId" so "bulk" is not read as an id.)
+ */
+adminCatalogRouter.post(
+  "/stock/bulk",
+  h(async (req, res) => {
+    const b = z
+      .object({
+        note: z.string().trim().min(1, "Say why the counts changed.").max(300),
+        items: z.array(z.object({ variantId: objectId, onHand: z.number().int().min(0).max(100000) })).min(1).max(300),
+      })
+      .parse(req.body);
+    const ids = b.items.map((i) => i.variantId);
+    const variants = await Variant.find({ _id: { $in: ids } }).select("productId archived").lean();
+    const made = await Product.find({ _id: { $in: variants.map((v) => v.productId) }, fulfilment: "made_to_order" }).select("_id").lean();
+    const madeIds = new Set(made.map((p) => String(p._id)));
+    const touched = new Set<string>();
+    const results: { variantId: string; ok: boolean; error?: string; onHand?: number; reserved?: number; available?: number }[] = [];
+    for (const item of b.items) {
+      const found = variants.find((v) => String(v._id) === item.variantId);
+      try {
+        if (!found || found.archived) throw badRequest("not_found", "This piece no longer exists.");
+        if (madeIds.has(String(found.productId))) throw badRequest("made_to_order", "This piece is made to order, so it has no stock to count.");
+        const v = await adjustStock(item.variantId, { type: "set", onHand: item.onHand }, actorOf(req), b.note);
+        touched.add(String(v.productId));
+        results.push({ variantId: item.variantId, ok: true, onHand: v.onHand, reserved: v.reserved, available: v.available });
+      } catch (e: any) {
+        const known = typeof e?.status === "number" && e.status < 500;
+        results.push({ variantId: item.variantId, ok: false, error: known ? e.message : "This one couldn't be saved. Please try again." });
+      }
+    }
+    for (const productId of touched) await refreshProductDerived(productId);
+    res.json({ results, saved: results.filter((r) => r.ok).length });
   }),
 );
 

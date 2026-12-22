@@ -9,8 +9,10 @@ import { sanitizeBody } from "./middleware/sanitize.js";
 import { adminAuthRouter } from "./routes/admin/auth.js";
 import { adminBannerRouter } from "./routes/admin/banner.js";
 import { adminCatalogRouter } from "./routes/admin/catalog.js";
+import { adminCustomRouter } from "./routes/admin/custom.js";
 import { adminManageRouter } from "./routes/admin/manage.js";
 import { adminOrdersRouter } from "./routes/admin/orders.js";
+import { customRouter } from "./routes/custom.js";
 import { publicRouter } from "./routes/public.js";
 import { webhookRouter } from "./routes/webhooks.js";
 import { registerAllHandlers } from "./jobs/handlers.js";
@@ -73,6 +75,7 @@ export function createApp() {
   app.use("/api/admin/orders", adminOrdersRouter);
   app.use("/api/admin/catalog", adminCatalogRouter);
   app.use("/api/admin/banner", adminBannerRouter);
+  app.use("/api/admin/custom-requests", adminCustomRouter);
   app.use("/api/admin", adminManageRouter);
 
   // The dev outbox is not even loaded in production.
@@ -83,6 +86,7 @@ export function createApp() {
     });
   }
 
+  app.use("/api/custom", customRouter);
   app.use("/api", publicRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);

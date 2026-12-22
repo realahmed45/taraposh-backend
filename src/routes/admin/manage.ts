@@ -24,7 +24,8 @@ import {
 } from "../../models/index.js";
 import { HOME_SECTION_TYPES } from "../../models/content.js";
 import { createAdmin } from "../../services/auth.js";
-import { createBackup } from "../../services/backup.js";
+import { createBackup, restoreSafely } from "../../services/backup.js";
+import { shopFactsOverview } from "../../services/shop-facts.js";
 import { dashboard, reports } from "../../services/reports.js";
 import { retryJob } from "../../services/queue.js";
 import { ALERT_KINDS, getSettings, invalidateSettings } from "../../services/settings.js";
@@ -103,6 +104,17 @@ const settingsSchema = z
     footerMenu: z.array(menuItem).max(20),
     tracking: z.object({ metaPixelId: z.string().regex(/^\d{0,20}$/, "The pixel ID is a number.") }).partial(),
     stock: z.object({ defaultLowStockLevel: z.number().int().min(0).max(1000) }).partial(),
+    // The owner's own values for the info pages. Empty is allowed: an empty fact hides its sentence.
+    facts: z.object({
+      aboutUs: z.string().trim().max(1500), hours: z.string().trim().max(120), glueHoldSeconds: z.string().trim().max(40), soakMinutes: z.string().trim().max(40),
+      wearTimeTabs: z.string().trim().max(120), wearTimeGlue: z.string().trim().max(120), deliveryMajorDays: z.string().trim().max(40), deliveryOtherDays: z.string().trim().max(40),
+      returnCourierPolicy: z.string().trim().max(400), codRefundPolicy: z.string().trim().max(400), taxWording: z.string().trim().max(120),
+      sizeChart: z.object({
+        unit: z.string().trim().max(12),
+        columns: z.array(z.string().trim().min(1, "Name every column.").max(30)).min(1, "The chart needs at least one column.").max(8),
+        rows: z.array(z.object({ label: z.string().trim().min(1, "Name every row.").max(30), values: z.array(z.string().trim().max(20)).max(8) })).max(30),
+      }),
+    }).partial(),
     maintenanceMode: z.boolean(),
     maintenanceMessage: z.string().max(300),
   })
@@ -152,6 +164,9 @@ adminManageRouter.put(
     res.json({ settings: await getSettings() });
   }),
 );
+
+/** Shop facts: the stored values, which are still empty, and the pages each one feeds. */
+adminManageRouter.get("/shop-facts", h(async (_req, res) => res.json(await shopFactsOverview())));
 
 /* ----------------------------- Cities ----------------------------- */
 
@@ -318,7 +333,8 @@ adminManageRouter.get("/customers/:id/export", h(async (req, res) => {
   const orders = await Order.find({ customerId: c._id }).select("-tracking.clientIp -idempotencyKey").lean();
   await audit(req, "customer_data_exported", String(c._id));
   res.set("content-disposition", `attachment; filename="customer-${c._id}.json"`);
-  res.json({ customer: c, orders });
+  const { customRequestsOf } = await import("../../services/custom.js");
+  res.json({ customer: c, orders, customRequests: await customRequestsOf(c.phone) });
 }));
 
 /**
@@ -336,6 +352,8 @@ adminManageRouter.delete("/customers/:id", requireAdmin({ role: "owner" }), h(as
     { $set: { "customer.name": "Deleted customer", "customer.phone": anon, "customer.email": "", "customer.address": "Deleted", "customer.landmark": "", "customer.note": "", tracking: {} } },
   );
   await Message.deleteMany({ orderId: { $in: (await Order.find({ customerId: c._id }).select("_id").lean()).map((o) => o._id) }, audience: "customer" });
+  const { eraseCustomRequestsOf } = await import("../../services/custom.js");
+  await eraseCustomRequestsOf(c.phone, anon);
   await c.deleteOne();
   await audit(req, "customer_deleted", String(c._id));
   res.json({ ok: true });
@@ -396,6 +414,19 @@ adminManageRouter.delete("/system/jobs/:id", h(async (req, res) => { await Job.d
 adminManageRouter.post("/system/backup", requireAdmin({ role: "owner" }), h(async (req, res) => {
   const r = await createBackup();
   await audit(req, "backup_created", r.name);
+  res.json(r);
+}));
+
+/**
+ * Replace the shop's data with a backup. Owner only, and only with RESTORE typed out.
+ * A fresh backup of the current data is saved first, so this can be undone.
+ */
+adminManageRouter.post("/system/restore", requireAdmin({ role: "owner" }), h(async (req, res) => {
+  const b = z.object({ name: z.string().min(1).max(200), confirm: z.string().max(20).default("") }).parse(req.body);
+  if (b.confirm !== "RESTORE") throw badRequest("not_confirmed", "Type RESTORE in capital letters to confirm. Nothing was changed.");
+  const r = await restoreSafely(b.name);
+  invalidateSettings();
+  await audit(req, "backup_restored", b.name, { safetyBackup: r.safetyBackup, documents: r.documents });
   res.json(r);
 }));
 

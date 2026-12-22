@@ -15,6 +15,7 @@ import { enqueue } from "./queue.js";
 import { getSettings } from "./settings.js";
 import { CUSTOMER, SYSTEM, deductOnDispatch, receiveReturn, release, reserve, type Actor } from "./stock.js";
 import { getCourier } from "../integrations/courier/index.js";
+import { customOrderCancelled, customOrderDispatched, customOrderPaid } from "./custom-sync.js";
 
 export { SYSTEM, CUSTOMER };
 export type { Actor };
@@ -46,6 +47,7 @@ export const PAYMENT_FLOW: Record<PaymentStatus, PaymentStatus[]> = {
 };
 
 const BEFORE_DISPATCH: OrderStatus[] = ["pending_confirmation", "confirmed", "packed"];
+const NOT_READY = "This custom set isn't marked ready yet. Open Custom requests and tap Ready to pack first.";
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
   pending_confirmation: "Waiting for confirmation",
@@ -349,6 +351,99 @@ async function placeOrderTx(input: PlaceOrderInput, phone: string, actor: Actor,
   return order!.toObject();
 }
 
+/**
+ * The order made when a customer accepts a custom quote: one line at the quoted price,
+ * always advance payment (never COD), waiting for the payment like any advance order.
+ * Runs inside the caller's transaction, which also marks the request accepted.
+ * A deposit smaller than the total leaves the rest to be collected on delivery.
+ */
+export async function placeCustomOrderTx(req: any, paymentMethod: Exclude<PaymentMethod, "cod">, session: ClientSession) {
+  const q = req.quote;
+  const orderId = new mongoose.Types.ObjectId();
+  const total = q.price + q.deliveryFee;
+  const advance = Math.min(total, Math.max(1, q.deposit ?? total));
+  const measurements = hasMeasurements(req.size?.measurements) ? req.size.measurements : [];
+  const customer = await Customer.findOneAndUpdate(
+    { phone: req.customer.phone },
+    {
+      $setOnInsert: { phone: req.customer.phone },
+      $set: {
+        name: req.customer.name,
+        city: req.customer.city,
+        lastOrderAt: new Date(),
+        ...(req.customer.email ? { email: req.customer.email } : {}),
+        ...(measurements.length ? { measurements, measurementsAt: new Date() } : {}),
+      },
+      $inc: { ordersCount: 1 },
+    },
+    { upsert: true, returnDocument: "after", session },
+  );
+  let number = newOrderNumber();
+  for (let i = 0; i < 5 && (await Order.exists({ number }).session(session)); i++) number = newOrderNumber();
+  const d = req.design;
+  const label = [d.shape?.name, d.length?.name, d.finish?.name, req.size.kind === "standard" ? `Size ${req.size.standard}` : "Made to your measurements"].filter(Boolean).join(" · ");
+  const [order] = await Order.create(
+    [
+      {
+        _id: orderId,
+        number,
+        idempotencyKey: `custom_${req._id}_${q.round}`,
+        source: "web",
+        customerId: customer!._id,
+        customer: { name: req.customer.name, phone: req.customer.phone, email: req.customer.email, cityId: req.customer.cityId, city: req.customer.city, address: req.customer.address },
+        items: [
+          {
+            // A custom set is not a catalogue product: these ids only fill the required fields.
+            productId: req._id,
+            variantId: req._id,
+            sku: `CUSTOM-${req.number}`,
+            title: `Custom set ${req.number}`,
+            variantLabel: label,
+            unitPrice: q.price,
+            qty: 1,
+            lineTotal: q.price,
+            madeToOrder: true,
+            makingDays: q.makingDays,
+            measurements,
+          },
+        ],
+        subtotal: q.price,
+        deliveryFee: q.deliveryFee,
+        total,
+        codAmount: total - advance,
+        advanceAmount: advance,
+        paymentMethod,
+        orderStatus: "pending_confirmation",
+        paymentStatus: "awaiting_verification",
+        customRequestId: req._id,
+        purchaseEventId: `purchase_${number}_${randomToken(6)}`,
+      },
+    ],
+    { session },
+  );
+  await OrderEvent.create(
+    [{ orderId, type: "created", toStatus: "pending_confirmation", toPayment: "awaiting_verification", actor: CUSTOMER.name, note: `Custom quote ${req.number} accepted (${paymentMethod.toUpperCase()})` }],
+    { session },
+  );
+  const oid = String(orderId);
+  await AdminNotice.create(
+    [
+      {
+        key: `order_placed:${oid}`,
+        kind: "quote_accepted",
+        title: `Quote accepted: ${req.number}`,
+        body: `${req.customer.name} · ${req.customer.city} · ${formatRs(total)} · order ${number}, waiting for payment`,
+        orderId,
+        link: `/admin/orders/${oid}`,
+      },
+    ],
+    { session },
+  );
+  await enqueue("notify", { event: "order_placed", orderId: oid }, { session, uniqueKey: `notify:order_placed:${oid}` });
+  await enqueue("capi", { event: "Purchase", orderId: oid }, { session, uniqueKey: `capi:Purchase:${oid}` });
+  return order!.toObject();
+}
+
 export async function scheduleConfirmationReminders(orderId: string, from: Date, session?: ClientSession) {
   const s = await getSettings();
   const m = s.messaging;
@@ -438,9 +533,11 @@ async function transitionOrderTx(input: TransitionInput, session: ClientSession)
         break;
       }
       case "packed":
+        if (order.customRequestId && !order.customReady) throw conflict("not_ready", NOT_READY);
         set["statusTimes.packedAt"] = now;
         break;
       case "dispatched": {
+        if (order.customRequestId && !order.customReady) throw conflict("not_ready", NOT_READY);
         const name = input.courier?.name?.trim();
         const tracking = input.courier?.trackingNumber?.trim();
         if (!name || !tracking) throw badRequest("tracking_required", "Enter the courier and tracking number to dispatch.");
@@ -462,6 +559,7 @@ async function transitionOrderTx(input: TransitionInput, session: ClientSession)
         if (!order.statusTimes?.packedAt) set["statusTimes.packedAt"] = now;
         // Made-to-order pieces were never in stock, so there is nothing to deduct.
         for (const it of order.items) if (!it.madeToOrder) await deductOnDispatch(it.variantId, it.qty, session, input.actor, order._id);
+        if (order.customRequestId) await customOrderDispatched(order, session);
         notify("order_dispatched");
         break;
       }
@@ -479,7 +577,8 @@ async function transitionOrderTx(input: TransitionInput, session: ClientSession)
         );
         notify("order_delivered");
         const s = await getSettings();
-        jobs.push({
+        // A one-off custom set has no product page to review.
+        if (!order.customRequestId) jobs.push({
           type: "notify",
           payload: { event: "review_request", orderId: oid },
           key: `notify:review_request:${oid}`,
@@ -502,6 +601,7 @@ async function transitionOrderTx(input: TransitionInput, session: ClientSession)
         if (order.coupon?.couponId) await releaseCoupon(order.coupon.couponId, order.customer.phone, session);
         if (fromPay === "paid" && !newPay) newPay = "refund_due";
         await Customer.updateOne({ _id: order.customerId }, { $inc: { cancelledCount: 1 } }, { session });
+        if (order.customRequestId) await customOrderCancelled(order, input.cancelReason ?? "", session);
         notify("order_cancelled");
         break;
       }
@@ -545,7 +645,10 @@ async function transitionOrderTx(input: TransitionInput, session: ClientSession)
     set["payment.reviewedAt"] = new Date();
     notify("payment_rejected", `:${order.version}`);
   }
-  if (newPay === "paid" && fromPay === "awaiting_verification") notify("payment_approved");
+  if (newPay === "paid" && fromPay === "awaiting_verification") {
+    if (order.customRequestId) await customOrderPaid(order, session);
+    notify("payment_approved");
+  }
   if (newPay === "refunded") notify("order_refunded");
 
   if (!Object.keys(set).length) throw badRequest("nothing_to_change", "Nothing to change.");
@@ -594,6 +697,10 @@ export async function customerConfirm(orderId: string) {
 export async function customerCancel(orderId: string, reason: string) {
   const order = await Order.findById(orderId).lean();
   if (!order) throw notFound();
+  // Custom sets: once the payment is approved the set is being made, so no cancelling from the link.
+  if (order.customRequestId && order.orderStatus !== "pending_confirmation") {
+    throw conflict("too_late_to_cancel", "We've already started on your custom set, so it can't be cancelled here. Message us on WhatsApp and we'll help.");
+  }
   if (!["pending_confirmation", "confirmed"].includes(order.orderStatus)) {
     throw conflict(
       "too_late_to_cancel",
@@ -729,15 +836,17 @@ async function recalcOrderTotals(
   const after = subtotal - discount;
   const threshold = settings.delivery.freeDeliveryThreshold;
   const deliveryFee = freeDelivery || (threshold > 0 && after >= threshold) ? 0 : city.deliveryFee;
+  // A custom order's price was quoted: no advance discount on top.
   const advanceDiscount =
-    order.paymentMethod === "cod" ? 0 : Math.floor((after * settings.payments.advanceDiscountPercent) / 100);
+    order.paymentMethod === "cod" || order.customRequestId ? 0 : Math.floor((after * settings.payments.advanceDiscountPercent) / 100);
   const total = Math.max(0, after - advanceDiscount + deliveryFee);
   set.subtotal = subtotal;
   set.discount = discount;
   set.advanceDiscount = advanceDiscount;
   set.deliveryFee = deliveryFee;
   set.total = total;
-  set.codAmount = order.paymentMethod === "cod" ? total : 0;
+  // A custom order paid by deposit keeps the rest for the door.
+  set.codAmount = order.paymentMethod === "cod" ? total : order.customRequestId ? Math.max(0, total - (order.advanceAmount ?? total)) : 0;
   set["customer.cityId"] = city._id;
   set["customer.city"] = city.name;
 }
@@ -760,6 +869,7 @@ export async function editOrderItems(
       throw conflict("too_late", "Items can only be changed before the parcel is dispatched.");
     if (expectVersion != null && expectVersion !== order.version)
       throw conflict("order_changed", "This order was just changed. Refresh and try again.");
+    if (order.customRequestId) throw conflict("custom_order", "A custom order has one quoted set, so its items can't be changed. Cancel it and send a new quote instead.");
 
     // Each new line is matched to an existing item: by item id when given (needed when
     // two items share a variant but carry different measurements), else by variant.

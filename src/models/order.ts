@@ -150,6 +150,12 @@ const orderSchema = new Schema(
       clientIp: String,
       userAgent: String,
     },
+    /** Set on the order made from an accepted custom request (see models/custom.ts). */
+    customRequestId: { type: Schema.Types.ObjectId, default: null, index: true },
+    /** Custom orders only: the set is made and can be packed. */
+    customReady: { type: Boolean, default: false },
+    /** Custom orders only: the part paid in advance. The rest (codAmount) is collected on delivery. */
+    advanceAmount: { type: Number, default: null },
     /** Shared by the browser pixel and the Conversions API, so Purchase is counted once. */
     purchaseEventId: { type: String, required: true },
     /** Increments on every write: used for optimistic concurrency in transitionOrder. */

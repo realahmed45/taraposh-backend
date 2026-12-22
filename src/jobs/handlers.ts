@@ -12,6 +12,8 @@ import { enqueue, registerHandler, setFinalFailureHook } from "../services/queue
 import { getSettings } from "../services/settings.js";
 import { simpleAlert } from "../services/message-content.js";
 import { waDigits } from "../lib/phone.js";
+import { CustomRequest } from "../models/custom.js";
+import { handleCustomNotify, handleDueSoon, handleQuoteStep } from "../services/custom.js";
 
 let registered = false;
 
@@ -21,6 +23,11 @@ export function registerAllHandlers() {
 
   registerHandler("notify", handleNotify);
   registerHandler("send_message", handleSendMessage);
+
+  // Custom requests: messages, the quote reminder and expiry, and the due-soon reminder.
+  registerHandler("custom_notify", handleCustomNotify);
+  registerHandler("custom_quote_step", handleQuoteStep);
+  registerHandler("custom_due_soon", handleDueSoon);
 
   /** Reminder 1, reminder 2 (+ call list), auto-cancel at 48h. Each re-reads the order first. */
   registerHandler("confirmation_step", async ({ orderId, step }: { orderId: string; step: string }) => {
@@ -196,7 +203,7 @@ async function upsertAndSend(doc: Record<string, unknown> & { dedupeKey: string 
 
 export async function buildDailySummary(now = new Date()) {
   const since = new Date(now.getTime() - 24 * HOUR);
-  const [placed, toPack, toCall, dispatched, delivered, returned, autoCancelled, failedJobs, manualWa, deliveredOrders] =
+  const [placed, toPack, toCall, dispatched, delivered, returned, autoCancelled, failedJobs, manualWa, deliveredOrders, customToQuote, customToMake, quotesExpired] =
     await Promise.all([
       Order.countDocuments({ createdAt: { $gte: since } }),
       Order.countDocuments({ orderStatus: { $in: ["confirmed", "packed"] } }),
@@ -208,9 +215,12 @@ export async function buildDailySummary(now = new Date()) {
       Job.countDocuments({ status: "failed", finishedAt: { $gte: since } }),
       Message.countDocuments({ status: "manual_pending" }),
       Order.find({ "statusTimes.deliveredAt": { $gte: since } }).select("total").lean(),
+      CustomRequest.countDocuments({ status: "new" }),
+      CustomRequest.countDocuments({ status: { $in: ["paid", "making"] } }),
+      CustomRequest.countDocuments({ status: "expired", "times.expiredAt": { $gte: since } }),
     ]);
   const sales = deliveredOrders.reduce((s, o) => s + o.total, 0);
-  return { placed, toPack, toCall, dispatched, delivered, returned, autoCancelled, failedJobs, manualWa, sales };
+  return { placed, toPack, toCall, dispatched, delivered, returned, autoCancelled, failedJobs, manualWa, sales, customToQuote, customToMake, quotesExpired };
 }
 
 export async function sendDailySummary(date: string) {
@@ -230,6 +240,7 @@ export async function sendDailySummary(date: string) {
         `Delivered: ${s.delivered} (sales ${formatRs(s.sales)})`,
         `Returned: ${s.returned}`,
         `Cancelled (no reply): ${s.autoCancelled}`,
+        ...(s.customToQuote || s.customToMake || s.quotesExpired ? [`Custom: ${s.customToQuote} to quote, ${s.customToMake} to make, ${s.quotesExpired} quote(s) expired`] : []),
         problems.length ? `Problems: ${problems.join("; ")}` : "Problems: none",
       ],
       { label: "Open admin", url: `${env.PUBLIC_SITE_URL}/admin` },

@@ -16,6 +16,8 @@ Until templates are approved, nothing breaks: each WhatsApp message appears in t
 | all order templates below | see each | `https://dassitare.com/o/{{1}}` |
 | `ds_review_request` | Leave a review | `https://dassitare.com/review/{{1}}` |
 | `ds_back_in_stock` | View piece | `https://dassitare.com/product/{{1}}` |
+| `ds_custom_received`, `ds_custom_quote`, `ds_custom_quote_reminder` | see each | `https://dassitare.com/q/{{1}}` |
+| `ds_custom_quote_expired`, `ds_custom_declined` | no button | none |
 
 ---
 
@@ -180,3 +182,66 @@ Sent only to people who asked to be told. Button: **View piece**
 
 **Roman Urdu**
 > Khushkhabri! {{1}} Das Sitare par dobara stock mein hai, qeemat {{2}}. Aap ne humein batane ko kaha tha.
+
+## ds_custom_received
+Sent when a customer sends a "Design your own" request. Button: **See my request** (`/q/{{1}}`)
+
+**English**
+> Assalam o alaikum {{1}}! We've received your Das Sitare custom request {{2}}. We'll send you a quote with the price and making time. Nothing to pay until you accept it.
+
+**Roman Urdu**
+> Assalam o alaikum {{1}}! Aap ki Das Sitare custom request {{2}} mil gayi hai. Hum qeemat aur banane ka waqt quote mein bhejenge. Quote accept karne tak kuch ada nahin karna.
+
+## ds_custom_quote
+Sent when you send a quote. Button: **Accept and pay** (`/q/{{1}}`)
+
+**English**
+> {{1}}, your Das Sitare quote for custom set {{2}} is ready: {{3}}, made in {{4}}. The quote is open until {{5}}. Tap below to accept and pay.
+
+**Roman Urdu**
+> {{1}}, custom set {{2}} ka Das Sitare quote tayyar hai: {{3}}, {{4}} mein ban jayega. Quote {{5}} tak khula hai. Accept aur payment ke liye neeche tap karein.
+
+## ds_custom_quote_reminder
+Sent once, 24 hours after a quote that has not been accepted. Button: **Accept and pay** (`/q/{{1}}`)
+
+**English**
+> {{1}}, your Das Sitare quote for custom set {{2}} ({{3}}, made in {{4}}) is still open until {{5}}. Tap below to accept and pay.
+
+**Roman Urdu**
+> {{1}}, custom set {{2}} ka Das Sitare quote ({{3}}, {{4}} mein tayyar) {{5}} tak khula hai. Accept aur payment ke liye neeche tap karein.
+
+## ds_custom_quote_expired
+Sent when a quote runs out. No button.
+
+**English**
+> {{1}}, the Das Sitare quote for your custom set {{2}} has expired, so nothing was charged. Still want it? Send the request again on our website and we'll quote it afresh.
+
+**Roman Urdu**
+> {{1}}, custom set {{2}} ka Das Sitare quote khatam ho gaya hai, koi charge nahin hua. Ab bhi chahiye? Website par dobara request bhejein, hum naya quote denge.
+
+## ds_custom_declined
+Sent when you decline a request. No button.
+
+**English**
+> {{1}}, thank you for your Das Sitare custom request {{2}}. We're sorry, we can't make this one: {{3}}. You're welcome to send a different idea any time.
+
+**Roman Urdu**
+> {{1}}, Das Sitare custom request {{2}} ka shukriya. Maazrat, hum yeh design nahin bana sakte: {{3}}. Aap koi aur idea kabhi bhi bhej sakti hain.
+
+## ds_custom_making
+Sent when you approve the payment for a custom order. Button: **Track my order** (`/o/{{1}}`)
+
+**English**
+> Shukriya {{1}}! We've received your payment for order {{2}} and started making your custom set. It should be ready by {{3}}.
+
+**Roman Urdu**
+> Shukriya {{1}}! Order {{2}} ki payment mil gayi hai aur aap ka custom set banna shuru ho gaya hai. {{3}} tak tayyar ho jayega.
+
+## ds_custom_ready
+Sent when you tap Ready to pack. Button: **Track my order** (`/o/{{1}}`)
+
+**English**
+> {{1}}, your Das Sitare custom set (order {{2}}) is ready and will be on its way soon. You'll get the tracking number when it leaves.
+
+**Roman Urdu**
+> {{1}}, aap ka Das Sitare custom set (order {{2}}) tayyar hai aur jald rawana ho jayega. Rawangi par tracking number mil jayega.

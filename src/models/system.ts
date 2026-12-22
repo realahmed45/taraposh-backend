@@ -30,6 +30,8 @@ export const Job: mongoose.Model<any> = mongoose.model("Job", jobSchema);
 const messageSchema = new Schema(
   {
     orderId: { type: Schema.Types.ObjectId, default: null, index: true },
+    /** Custom request this message belongs to (messages sent before there is an order). */
+    requestId: { type: Schema.Types.ObjectId, default: null, index: true },
     audience: { type: String, enum: ["customer", "owner"], required: true },
     channel: { type: String, enum: ["email", "whatsapp"], required: true },
     template: { type: String, required: true },

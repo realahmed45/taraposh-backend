@@ -33,6 +33,8 @@ Tests run against a real MongoDB replica set started in memory (downloaded once 
 | 18 | A worker crash mid-job loses nothing and sends nothing twice | `tests/journeys.test.ts` |
 | 19 | Full journey: ad link → product → checkout → confirm → pack → dispatch → delivered → review request | `tests/journeys.test.ts` (through the HTTP API) |
 | 20 | Full journey: refused parcel → returned → inspected → back in stock | `tests/journeys.test.ts` |
+| 21 | Custom request with 5 reference images → quote (with sketch and deposit) → accept → pay → approve → making → ready → dispatched, with every customer and owner message sent exactly once; the quote reminder and expiry; the due-soon reminder | `tests/custom.test.ts` (through the HTTP API) |
+| 22 | An expired or declined quote cannot be accepted; making cannot start before the payment is approved; a custom order cannot be packed or dispatched before it is ready; reference images are not reachable without an admin session; a request without the terms tick (or with a file that isn't an image) is refused; request links and order links can't be swapped | `tests/custom.test.ts` |
 | 23 | Made-to-order products never show sold out from stock, but respect daily capacity (two simultaneous orders for the last slot: one succeeds) | `tests/made-to-order.test.ts` |
 | 24 | Saved measurements reach the order, the packing-slip data and the owner's email; missing or invalid measurements are refused | `tests/made-to-order.test.ts` |
 
@@ -49,6 +51,7 @@ Tests run against a real MongoDB replica set started in memory (downloaded once 
 2. Place an order on the store. Open `/dev/outbox` on the frontend: you should see the customer email and the owner alert email. The bell in admin shows the new-order notice.
 3. From the outbox, press **Simulate: customer confirms** (or open the link in the email). The "Pack this" alert appears.
 4. In admin: tick the items, enter courier and tracking, **Dispatched**; then **Delivered**.
+   Custom orders: send a request from `/design-your-own`, open **Custom requests** in admin, **Send quote**, open the quote link from the outbox, **Accept and pay**, share a payment, approve it on the order, then **Start making** and **Ready to pack** on the making board, and dispatch the order as usual.
 5. `POST /api/dev/run-jobs?all=1` runs every scheduled job now (reminders, review request) without waiting days.
 6. `POST /api/dev/fail-next` with `{"channel":"email"}` makes the next email fail, to see retries and the System page.
 

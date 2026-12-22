@@ -6,6 +6,22 @@ import { getStorage } from "../integrations/storage/index.js";
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/avif"]);
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 
+const VIDEO_TYPES: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm" };
+export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
+
+/**
+ * A short product video. The real file type is checked (magic bytes, not the
+ * name); only MP4 and WebM are kept because every phone browser can play them.
+ * Unlike photos, a video is stored as it was uploaded.
+ */
+export async function storeProductVideo(buf: Buffer) {
+  if (buf.length > MAX_VIDEO_BYTES) throw badRequest("too_large", "That video is over 30 MB. Trim it or choose a shorter one.");
+  const type = await fileTypeFromBuffer(buf);
+  const ext = type ? VIDEO_TYPES[type.mime] : undefined;
+  if (!type || !ext) throw badRequest("bad_type", "That file isn't a video we can show. Use an MP4 or WebM file.");
+  return getStorage().putPublicVideo(buf, { folder: "products/video", contentType: type.mime, ext });
+}
+
 export interface Crop {
   /** Fractions 0..1 of the original image. */
   x: number;

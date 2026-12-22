@@ -4,6 +4,7 @@ import { renderEmail } from "../emails/render.js";
 import { getEmailProvider } from "../integrations/email/index.js";
 import { randomToken } from "../lib/crypto.js";
 import { customerMessage, ownerAlertForEvent, simpleAlert, type CustomerEvent } from "./message-content.js";
+import { customCustomerMessage, customOwnerAlert, type CustomEvent } from "./custom-messages.js";
 import { getSettings } from "./settings.js";
 
 export const CUSTOMER_EVENTS: CustomerEvent[] = [
@@ -35,6 +36,23 @@ export function sampleOrder(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** A made-up custom request used only to render test emails. Never saved. */
+export function sampleRequest() {
+  return {
+    _id: new mongoose.Types.ObjectId(),
+    number: "CR-TEST01",
+    status: "quoted",
+    design: { shape: { name: "Almond" }, length: { name: "Medium" }, finish: { name: "Chrome" }, description: "Sample request: deep maroon with fine gold stars near the tips.", colours: ["Maroon", "Gold"], vibe: "Mehndi" },
+    images: ["sample-1", "sample-2"],
+    size: { kind: "measurements", standard: "", measurements: [14, 11, 12, 11, 9, 14, 11, 12, 11, 9] },
+    neededBy: "",
+    customer: { name: "Ayesha Khan", phone: "+923001234567", email: "", city: "Lahore", address: "House 12, Street 4, Model Town" },
+    quote: { price: 4500, deliveryFee: 0, deposit: 2000, makingDays: 5, expiresAt: new Date(Date.now() + 3 * 86400_000), sketchKey: "", note: "", round: 1 },
+    declineReason: "This design uses a protected character, logo or brand. We only make original designs.",
+    dueAt: new Date(Date.now() + 86400_000),
+  };
+}
+
 /** Sends one test of every email to `to`. Subjects are prefixed [TEST]. */
 export async function sendTestEmails(to: string) {
   const settings = await getSettings();
@@ -63,6 +81,30 @@ export async function sendTestEmails(to: string) {
     const a = ownerAlertForEvent(ev, sampleOrder({ cancelReason: "Customer changed mind" }));
     if (a) await send(`owner_${a.kind}`, a.subject, { audience: "owner", preview: a.intro[0] ?? a.heading, heading: a.heading, intro: a.intro, details: a.details, lines: a.lines, button: a.button, orderNumber: a.orderNumber, footer });
   }
+  // Custom requests and quotes, then the custom order's own messages.
+  const sample = sampleRequest();
+  for (const ev of ["request_received", "quote_sent", "quote_reminder", "quote_expired", "request_declined"] as CustomEvent[]) {
+    const m = customCustomerMessage(ev, sample, settings);
+    if (m) await send(m.template, m.subject, { ...m.email, audience: "customer", footer });
+  }
+  for (const ev of ["request_received", "custom_due_soon"] as CustomEvent[]) {
+    const a = customOwnerAlert(ev, sample);
+    if (a) await send(`owner_${a.kind}`, a.subject, { audience: "owner", preview: a.intro[0] ?? a.heading, heading: a.heading, intro: a.intro, details: a.details, button: a.button, footer });
+  }
+  const customOrder = sampleOrder({
+    customRequestId: sample._id, paymentMethod: "bank", paymentStatus: "paid", orderStatus: "confirmed", subtotal: 4500, total: 4500, advanceAmount: 2000, codAmount: 2500,
+    items: [{ title: "Custom set CR-TEST01", variantLabel: "Almond · Medium · Chrome · Made to your measurements", qty: 1, unitPrice: 4500, lineTotal: 4500, madeToOrder: true, makingDays: 5, measurements: sample.size.measurements, variantId: sample._id }],
+    payment: { transactionId: "T123456", reviewedAt: new Date() },
+  });
+  for (const ev of ["payment_approved", "custom_ready"] as CustomerEvent[]) {
+    const m = customerMessage(ev, customOrder, settings);
+    if (m) await send(m.template, m.subject, { ...m.email, audience: "customer", footer });
+  }
+  for (const ev of ["order_placed", "order_confirmed"]) {
+    const a = ownerAlertForEvent(ev, customOrder);
+    if (a) await send(`owner_${a.kind}`, a.subject, { audience: "owner", preview: a.intro[0] ?? a.heading, heading: a.heading, intro: a.intro, details: a.details, lines: a.lines, button: a.button, orderNumber: a.orderNumber, footer });
+  }
+
   const simple = [
     simpleAlert("low_stock", "Low stock: Sample jhumka earrings", ["DS-JHUMKA-GOLD (Gold): 2 available, 1 reserved.", "Vendor: Sample vendor"]),
     simpleAlert("daily_summary", "Daily summary · sample", ["New orders: 6", "To pack: 3", "To call: 1", "Dispatched: 4", "Delivered: 5 (sales Rs 14,200)", "Returned: 0", "Problems: none"]),

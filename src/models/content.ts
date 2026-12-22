@@ -117,6 +117,40 @@ const settingsSchema = new Schema(
     stock: {
       defaultLowStockLevel: { type: Number, default: 2 },
     },
+    /**
+     * The owner's own values for the info pages (see services/shop-facts.ts).
+     * Empty by default: a page line that needs an empty fact is left out.
+     */
+    facts: {
+      aboutUs: { type: String, default: "" },
+      hours: { type: String, default: "" },
+      glueHoldSeconds: { type: String, default: "" },
+      soakMinutes: { type: String, default: "" },
+      wearTimeTabs: { type: String, default: "" },
+      wearTimeGlue: { type: String, default: "" },
+      deliveryMajorDays: { type: String, default: "" },
+      deliveryOtherDays: { type: String, default: "" },
+      returnCourierPolicy: { type: String, default: "" },
+      codRefundPolicy: { type: String, default: "" },
+      taxWording: { type: String, default: "" },
+      sizeChart: {
+        unit: { type: String, default: "mm" },
+        columns: { type: [String], default: ["Thumb", "Index", "Middle", "Ring", "Little"] },
+        rows: {
+          type: [new Schema({ label: { type: String, default: "" }, values: { type: [String], default: [] } }, { _id: false })],
+          default: () => ["XS", "S", "M", "L"].map((label) => ({ label, values: [] })),
+        },
+      },
+    },
+    /** "Design your own" custom orders. */
+    custom: {
+      enabled: { type: Boolean, default: true },
+      /** Fewest days between a request and the date it can be needed by. */
+      minMakingDays: { type: Number, default: 7 },
+      /** How long a quote stays open, unless changed on the quote itself. */
+      quoteExpiryDays: { type: Number, default: 3 },
+      standardSizes: { type: [String], default: ["XS", "S", "M", "L"] },
+    },
     maintenanceMode: { type: Boolean, default: false },
     maintenanceMessage: { type: String, default: "We're polishing a few things. Back very soon." },
   },

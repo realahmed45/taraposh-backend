@@ -8,7 +8,7 @@ import { hmac, safeEqual } from "./crypto.js";
  * submit payment and request an exchange; the server decides which actions are
  * allowed for the order's current state. Scope "review" opens the review form.
  */
-export type LinkScope = "order" | "review" | "payment";
+export type LinkScope = "order" | "review" | "payment" | "request";
 
 export interface LinkPayload {
   orderId: string;
@@ -28,7 +28,7 @@ export function verifyLink(token: string): LinkPayload | null {
   if (parts.length !== 4) return null;
   const [orderId, scope, expS, sig] = parts as [string, string, string, string];
   if (!/^[a-f0-9]{24}$/.test(orderId)) return null;
-  if (scope !== "order" && scope !== "review" && scope !== "payment") return null;
+  if (scope !== "order" && scope !== "review" && scope !== "payment" && scope !== "request") return null;
   const body = `${orderId}.${scope}.${expS}`;
   if (!safeEqual(sig, hmac(body))) return null;
   const exp = parseInt(expS, 36);
@@ -42,6 +42,22 @@ export function orderLink(orderId: string, ttlDays = 30): string {
 
 export function reviewLink(orderId: string): string {
   return `${env.PUBLIC_SITE_URL}/review/${signLink(orderId, "review", 45)}`;
+}
+
+/**
+ * Custom requests: /q/<token>. Scope "request" names a custom request (not an order),
+ * so it can never open an order, and an order link can never open a request.
+ */
+export function requestToken(requestId: string, ttlDays = 60): string {
+  return signLink(requestId, "request", ttlDays);
+}
+
+export function requestLink(requestId: string): string {
+  return `${env.PUBLIC_SITE_URL}/q/${requestToken(requestId)}`;
+}
+
+export function adminRequestLink(requestId: string): string {
+  return `${env.PUBLIC_SITE_URL}/admin/custom/${requestId}`;
 }
 
 /** Owner links open the admin order page (admin login is still required). */

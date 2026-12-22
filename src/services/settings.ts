@@ -22,6 +22,10 @@ export const ALERT_KINDS = [
   "daily_summary",
   "system_problem",
   "admin_login",
+  "custom_request",
+  "quote_accepted",
+  "make_this",
+  "custom_due_soon",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 

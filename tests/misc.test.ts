@@ -191,6 +191,8 @@ describe("emails", () => {
       "exchange_received", "back_in_stock",
       "owner_new_order", "owner_pack_this", "owner_check_payment", "owner_order_cancelled", "owner_return_to_inspect", "owner_exchange_request",
       "owner_low_stock", "owner_daily_summary", "owner_system_problem", "owner_admin_login",
+      "custom_request_received", "custom_quote", "custom_quote_reminder", "custom_quote_expired", "custom_request_declined", "custom_making_started", "custom_ready",
+      "owner_custom_request", "owner_quote_accepted", "owner_make_this", "owner_custom_due_soon",
     ]) {
       expect(templates, `missing ${t}`).toContain(t);
     }

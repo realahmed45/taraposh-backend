@@ -16,12 +16,12 @@ import {
 import { PermanentJobError, enqueue } from "./queue.js";
 import { getSettings, isAlertEnabled, type AlertKind } from "./settings.js";
 
-const footer = async () => {
+export const footer = async () => {
   const s = await getSettings();
   return { businessName: s.business?.name ?? "Das Sitare", replyTo: env.EMAIL_REPLY_TO, siteUrl: env.PUBLIC_SITE_URL };
 };
 
-async function createMessage(doc: Record<string, unknown> & { dedupeKey: string }) {
+export async function createMessage(doc: Record<string, unknown> & { dedupeKey: string }) {
   // Upsert on dedupeKey: running the same notify job twice never creates two messages.
   const res = await Message.findOneAndUpdate(
     { dedupeKey: doc.dedupeKey },
