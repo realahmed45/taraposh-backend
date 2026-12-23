@@ -116,7 +116,7 @@ export async function queueOwnerAlert(alert: OwnerAlert, key: string, orderId?: 
   if (!(await isAlertEnabled(alert.kind as AlertKind))) return;
   const s = await getSettings();
   const ft = await footer();
-  const emails: string[] = s.alerts?.emails ?? [];
+  const emails: string[] = [...new Set([...(s.alerts?.emails ?? []), ...(env.OWNER_EMAIL ? [env.OWNER_EMAIL] : [])].map((e: string) => e.trim().toLowerCase()))];
   if (emails.length) {
     const { html, text } = await renderEmail({
       audience: "owner",
@@ -162,6 +162,11 @@ export async function handleSendMessage({ messageId }: { messageId: string }, ct
       await Message.updateOne({ _id: msg._id }, { $set: { status: "skipped", error: "Order moved on; not needed" } });
       return;
     }
+  }
+
+  if (msg.channel === "email" && msg.audience === "customer" && env.EMAIL_CUSTOMERS === "off") {
+    await Message.updateOne({ _id: msg._id }, { $set: { status: "skipped", error: "Emails to customers are switched off (EMAIL_CUSTOMERS=off)" } });
+    return;
   }
 
   await Message.updateOne({ _id: msg._id }, { $set: { status: "sending" }, $inc: { attempts: 1 } });

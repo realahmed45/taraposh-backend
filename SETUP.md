@@ -63,6 +63,26 @@ Sign in at `/admin`. On first sign-in you scan a QR code with an authenticator a
 
 ## 5. Email: Resend
 
+### The simple way: every alert to your own inbox, no domain needed
+
+1. Sign up at resend.com **with the same email address you want the alerts in**.
+2. API Keys → Create API key → copy it.
+3. On Render set:
+   - `EMAIL_PROVIDER=resend`
+   - `RESEND_API_KEY=` the key
+   - `EMAIL_FROM=Das Sitare <onboarding@resend.dev>`
+   - `OWNER_EMAIL=` your address (the one you signed up with)
+   - `EMAIL_REPLY_TO=` your address
+   - `EMAIL_CUSTOMERS=off`
+4. Admin → System → Send test emails. They arrive in your inbox.
+
+Without a verified domain Resend delivers only to the address of your own Resend account. That is why customer emails are switched off here: customers confirm on the thank-you page, and each order in admin has a one-tap WhatsApp button with the message written for you. Orders, reminders and cancellations do not depend on email.
+
+### Later: emails to customers too
+
+Do the domain steps below, then set `EMAIL_FROM=Das Sitare <orders@your-domain>` and `EMAIL_CUSTOMERS=on`.
+
+
 1. Create an account at resend.com (free plan: 3,000 emails a month, 100 a day).
 2. Domains → add your domain → add the DNS records it shows at your domain registrar:
    - **SPF**: a TXT record on `send.<domain>` containing `v=spf1 include:amazonses.com ~all`

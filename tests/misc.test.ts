@@ -415,3 +415,32 @@ describe("backup order notification inside admin", () => {
     expect(after.body.items.find((n: any) => n.id === mine.id).read).toBe(true);
   });
 });
+
+describe("simple email: everything to the owner's own inbox", () => {
+  it("OWNER_EMAIL always gets owner alerts, and EMAIL_CUSTOMERS=off sends nothing to customers", async () => {
+    const { env } = await import("../src/config/env.js");
+    const before = { owner: env.OWNER_EMAIL, customers: env.EMAIL_CUSTOMERS };
+    (env as any).OWNER_EMAIL = "Owner.Inbox@example.test";
+    (env as any).EMAIL_CUSTOMERS = "off";
+    try {
+      const city = await seedCity();
+      const { variantId } = await seedProduct({ stock: 2 });
+      // No alert address has been typed in admin: the owner's inbox still gets the alert.
+      const order = await place(variantId, String(city._id), { email: "customer@example.com" });
+      await drain();
+
+      const owner = await Message.find({ orderId: order._id, audience: "owner", template: "new_order" }).lean();
+      expect(owner).toHaveLength(1);
+      expect(owner[0]).toMatchObject({ channel: "email", to: "owner.inbox@example.test", status: "sent" });
+
+      const customer = await Message.find({ orderId: order._id, audience: "customer", channel: "email" }).lean();
+      expect(customer.length).toBeGreaterThan(0);
+      expect(customer.every((m) => m.status === "skipped")).toBe(true);
+      // The order itself is untouched and can still be confirmed.
+      expect((await Order.findById(order._id).lean())!.orderStatus).toBe("pending_confirmation");
+    } finally {
+      (env as any).OWNER_EMAIL = before.owner;
+      (env as any).EMAIL_CUSTOMERS = before.customers;
+    }
+  });
+});

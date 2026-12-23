@@ -34,6 +34,10 @@ const schema = z
     RESEND_WEBHOOK_SECRET: z.string().optional(),
     EMAIL_FROM: z.string().default("Das Sitare <orders@dassitare.com>"),
     EMAIL_REPLY_TO: z.string().default("hello@dassitare.com"),
+    /** The owner's own inbox. Always gets every owner alert, whatever is set in admin. */
+    OWNER_EMAIL: z.string().email().optional(),
+    /** off = emails to customers are not sent (use until the sending domain is verified). */
+    EMAIL_CUSTOMERS: z.enum(["on", "off"]).default("on"),
 
     WHATSAPP_PROVIDER: z.enum(["mock", "cloud", "off"]).default("mock"),
     WHATSAPP_TOKEN: z.string().optional(),
